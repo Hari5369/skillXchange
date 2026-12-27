@@ -10,6 +10,7 @@ const razorpayClient = require('../services/razorpayClient');
 const { bestActiveDiscount, activeSubscriptionForUser } = require('../services/pricingService');
 const { splitPayment } = require('../services/commissionService');
 const { loadSettings } = require('../config/settings');
+const { createNotification } = require('../services/notificationService');
 
 const createOrder = asyncHandler(async (req, res) => {
   const { sessionId } = req.body;
@@ -185,6 +186,14 @@ const verify = asyncHandler(async (req, res) => {
   session.status = 'confirmed';
   session.amountPaid = payment.amount;
   await session.save();
+
+  await createNotification({
+    user: session.teacher,
+    type: 'payment_confirmed',
+    message: 'Payment has been confirmed for your upcoming session.',
+    link: `/sessions/${session._id}`,
+    dedupe: true,
+  });
 
   if (session.appliedDiscountId) {
     await Discount.findOneAndUpdate(
