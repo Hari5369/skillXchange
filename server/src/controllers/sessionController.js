@@ -18,6 +18,7 @@ const {
   isWithinAvailability,
 } = require('../utils/availability');
 const { refundForCancellation } = require('../services/refundService');
+const { createNotification } = require('../services/notificationService');
 const razorpayClient = require('../services/razorpayClient');
 
 const ACTIVE_HOLD_STATUSES = ['pending_payment', 'confirmed'];
@@ -372,6 +373,13 @@ const createSession = asyncHandler(async (req, res) => {
     throw err;
   }
 
+  await createNotification({
+    user: skill.owner,
+    type: 'session_booked',
+    message: `A student booked a new session for "${skill.name}".`,
+    link: `/sessions/${session._id}`,
+  });
+
   res.status(201).json({ session, price });
 });
 
@@ -540,6 +548,16 @@ const cancelSession = asyncHandler(async (req, res) => {
   session.slotHeld = null;
 
   await session.save();
+
+  await createNotification({
+    user: isTeacher ? session.learner : session.teacher,
+    type: 'session_cancelled',
+    message: isTeacher
+      ? 'Your session was cancelled by the teacher.'
+      : 'Your session was cancelled by the learner.',
+    link: `/sessions/${session._id}`,
+    dedupe: true,
+  });
 
   if (session.appliedDiscountId) {
     const discount = await Discount.findById(
