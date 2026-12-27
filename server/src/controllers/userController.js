@@ -4,6 +4,7 @@ const User = require('../models/User');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const publicUser = require('../utils/publicUser');
+const { validateAndNormalizeAvailability } = require('../utils/availability');
 const { priceForSkill } = require('../services/pricingService');
 
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
@@ -27,6 +28,7 @@ function fail(field, message) {
 }
 
 const updateMe = asyncHandler(async (req, res) => {
+  const { name, bio, learnTags, availability } = req.body;
   const { name, bio, learnTags, username, phone, gender, dateOfBirth, studyYear, avatar } = req.body;
 
   if (name !== undefined) {
@@ -63,6 +65,14 @@ const updateMe = asyncHandler(async (req, res) => {
     req.user.learnTags = normalized;
   }
 
+  if (availability !== undefined) {
+    const result = validateAndNormalizeAvailability(availability);
+    if (result.error) {
+      throw new ApiError(400, 'VALIDATION_ERROR', result.error, {
+        availability: result.error,
+      });
+    }
+    req.user.availability = result.value;
   if (username !== undefined) {
     const clean = String(username).trim().toLowerCase().replace(/^@/, '');
     if (clean === '') {
