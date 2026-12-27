@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import PageShell from '../components/layout/PageShell';
+import Avatar from '../components/common/Avatar';
 import Badge from '../components/common/Badge';
 import Spinner from '../components/common/Spinner';
 import SkillCard from '../components/skills/SkillCard';
@@ -45,15 +46,28 @@ export default function TeacherProfile() {
       ) : (
         <div className="space-y-8">
           <section className="rounded-card bg-charcoal px-6 py-8 text-offwhite">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-semibold">{data.user.name}</h1>
-              {data.priceSummary?.isNewTeacher && <Badge variant="accent">New teacher</Badge>}
+            <div className="flex flex-wrap items-center gap-4">
+              <Avatar src={data.user.avatar} name={data.user.name} size="lg" />
+              <div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h1 className="text-2xl font-semibold">{data.user.name}</h1>
+                  {data.priceSummary?.isNewTeacher && <Badge variant="accent">New teacher</Badge>}
+                </div>
+                {(data.user.username || data.user.studyYear) && (
+                  <p className="mt-1 text-sm text-offwhite/70">
+                    {data.user.username ? `@${data.user.username}` : ''}
+                    {data.user.username && data.user.studyYear ? ' · ' : ''}
+                    {data.user.studyYear ? `Year ${data.user.studyYear} student` : ''}
+                  </p>
+                )}
+                <p className="mt-2 text-sm text-offwhite/80">
+                  Rating: {data.user.ratingAvg ? data.user.ratingAvg.toFixed(1) : 'No ratings yet'} (
+                  {data.user.ratingCount} reviews)
+                </p>
+              </div>
             </div>
-            <p className="mt-2 text-sm text-offwhite/80">
-              Rating: {data.user.ratingAvg ? data.user.ratingAvg.toFixed(1) : 'No ratings yet'} ({data.user.ratingCount} reviews)
-            </p>
             {data.priceSummary?.isNewTeacher && (
-              <p className="mt-1 text-xs text-offwhite/75">
+              <p className="mt-3 text-xs text-offwhite/75">
                 Introductory price: reduced by 20% while this teacher is new, and the teacher keeps the full amount.
               </p>
             )}

@@ -6,11 +6,13 @@ import EmptyState from '../components/common/EmptyState';
 import SkillCard from '../components/skills/SkillCard';
 import SkillForm from '../components/skills/SkillForm';
 import SkillTag from '../components/skills/SkillTag';
+import ProfileDetailsForm from '../components/profile/ProfileDetailsForm';
 import api from '../api/axios';
 import useAuth from '../hooks/useAuth';
 
 export default function Profile() {
   const { refresh } = useAuth();
+  const [profile, setProfile] = useState(null);
   const [skills, setSkills] = useState([]);
   const [learnTags, setLearnTags] = useState([]);
   const [tagInput, setTagInput] = useState('');
@@ -22,6 +24,7 @@ export default function Profile() {
   const loadProfile = async () => {
     try {
       const { data } = await api.get('/users/me');
+      setProfile(data.user);
       setSkills(data.skills || []);
       setLearnTags(data.learnTags || []);
     } finally {
@@ -82,6 +85,16 @@ export default function Profile() {
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold text-charcoal">Your Profile</h1>
         </div>
+
+        {profile && !loading && (
+          <ProfileDetailsForm
+            user={profile}
+            onSaved={async (next) => {
+              setProfile(next);
+              await refresh();
+            }}
+          />
+        )}
 
         {loading ? (
           <p className="text-sm text-charcoal/70">Loading profile...</p>
