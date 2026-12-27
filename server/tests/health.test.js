@@ -1,6 +1,14 @@
-require('./setup');
+const { startTestDb, stopTestDb } = require('./setup');
 const request = require('supertest');
 const app = require('../src/app');
+
+beforeAll(async () => {
+  await startTestDb();
+});
+
+afterAll(async () => {
+  await stopTestDb();
+});
 
 describe('GET /api/health', () => {
   it('returns 200 and status ok', async () => {

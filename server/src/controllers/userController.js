@@ -28,8 +28,7 @@ function fail(field, message) {
 }
 
 const updateMe = asyncHandler(async (req, res) => {
-  const { name, bio, learnTags, availability } = req.body;
-  const { name, bio, learnTags, username, phone, gender, dateOfBirth, studyYear, avatar } = req.body;
+  const { name, bio, learnTags, availability, username, phone, gender, dateOfBirth, studyYear, avatar } = req.body;
 
   if (name !== undefined) {
     req.user.name = name.trim();
@@ -73,6 +72,8 @@ const updateMe = asyncHandler(async (req, res) => {
       });
     }
     req.user.availability = result.value;
+  }
+
   if (username !== undefined) {
     const clean = String(username).trim().toLowerCase().replace(/^@/, '');
     if (clean === '') {

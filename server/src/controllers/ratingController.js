@@ -7,6 +7,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const publicUser = require('../utils/publicUser');
 const { issueDiscountForRating } = require('../services/pricingService');
 const { loadSettings } = require('../config/settings');
+const { createNotification } = require('../services/notificationService');
 
 const createRating = asyncHandler(async (req, res) => {
   const { id } = req.params;
@@ -75,6 +76,14 @@ const createRating = asyncHandler(async (req, res) => {
     { $set: { ratingAvg, ratingCount } },
     { new: true }
   );
+
+  await createNotification({
+    user: session.teacher,
+    type: 'rating_received',
+    message: `You received a new ${score}-star rating.`,
+    link: `/sessions/${session._id}`,
+    dedupe: true,
+  });
 
   const settings = await loadSettings();
   const discount = await issueDiscountForRating({
