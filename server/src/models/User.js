@@ -21,10 +21,44 @@ const userSchema = new mongoose.Schema({
     required: true,
     select: false,
   },
+  username: {
+    type: String,
+    unique: true,
+    sparse: true,
+    lowercase: true,
+    trim: true,
+    minlength: 3,
+    maxlength: 20,
+  },
   bio: {
     type: String,
     default: '',
     maxlength: 300,
+  },
+  phone: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 20,
+  },
+  gender: {
+    type: String,
+    enum: ['', 'female', 'male', 'other', 'prefer-not-to-say'],
+    default: '',
+  },
+  dateOfBirth: {
+    type: Date,
+    default: null,
+  },
+  studyYear: {
+    type: String,
+    enum: ['', '1', '2', '3', '4'],
+    default: '',
+  },
+  avatar: {
+    type: String,
+    default: '',
+    maxlength: 200000,
   },
   learnTags: {
     type: [String],
