@@ -1,6 +1,6 @@
-function zonedDateTimeToUtc(dateStr, hour, timeZone = 'Asia/Kolkata') {
+function zonedDateTimeToUtc(dateStr, hour, timeZone = 'Asia/Kolkata', minute = 0) {
   const [year, month, day] = dateStr.split('-').map(Number);
-  const utcGuess = new Date(Date.UTC(year, month - 1, day, hour, 0, 0));
+  const utcGuess = new Date(Date.UTC(year, month - 1, day, hour, minute, 0));
 
   const formatter = new Intl.DateTimeFormat('en-US', {
     timeZone,

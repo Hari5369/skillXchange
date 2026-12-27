@@ -4,6 +4,7 @@ const User = require('../models/User');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const publicUser = require('../utils/publicUser');
+const { validateAndNormalizeAvailability } = require('../utils/availability');
 const { priceForSkill } = require('../services/pricingService');
 
 const getMe = asyncHandler(async (req, res) => {
@@ -16,7 +17,7 @@ const getMe = asyncHandler(async (req, res) => {
 });
 
 const updateMe = asyncHandler(async (req, res) => {
-  const { name, bio, learnTags } = req.body;
+  const { name, bio, learnTags, availability } = req.body;
 
   if (name !== undefined) {
     req.user.name = name.trim();
@@ -50,6 +51,16 @@ const updateMe = asyncHandler(async (req, res) => {
       }
     }
     req.user.learnTags = normalized;
+  }
+
+  if (availability !== undefined) {
+    const result = validateAndNormalizeAvailability(availability);
+    if (result.error) {
+      throw new ApiError(400, 'VALIDATION_ERROR', result.error, {
+        availability: result.error,
+      });
+    }
+    req.user.availability = result.value;
   }
 
   await req.user.save();

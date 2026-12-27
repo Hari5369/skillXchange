@@ -12,6 +12,11 @@ const publicUser = require('../utils/publicUser');
 const { quote } = require('../services/pricingService');
 const { loadSettings } = require('../config/settings');
 const { zonedDateTimeToUtc } = require('../utils/time');
+const {
+  getDayOfWeekForDateStr,
+  getDayAvailability,
+  isWithinAvailability,
+} = require('../utils/availability');
 const { refundForCancellation } = require('../services/refundService');
 const razorpayClient = require('../services/razorpayClient');
 
@@ -176,9 +181,20 @@ async function buildSlots(
     filter._id = { $ne: excludeSessionId };
   }
 
-  const taken = await Session.find(filter)
-    .select('scheduledAt durationMinutes')
-    .lean();
+  const [taken, teacher] = await Promise.all([
+    Session.find(filter).select('scheduledAt durationMinutes').lean(),
+    User.findById(teacherId).select('availability').lean(),
+  ]);
+
+  const dayOfWeek = getDayOfWeekForDateStr(dateStr, env.slotTimezone);
+  const dayConfig = getDayAvailability(teacher?.availability, dayOfWeek);
+
+  if (!dayConfig || !dayConfig.enabled) {
+    return [];
+  }
+
+  const [startHour, startMinute] = dayConfig.startTime.split(':').map(Number);
+  const [endHour, endMinute] = dayConfig.endTime.split(':').map(Number);
 
   const now = Date.now();
   const slots = [];
@@ -188,14 +204,16 @@ async function buildSlots(
 
   const startOfDay = zonedDateTimeToUtc(
     dateStr,
-    9,
-    env.slotTimezone
+    startHour,
+    env.slotTimezone,
+    startMinute
   );
 
   const endOfDay = zonedDateTimeToUtc(
     dateStr,
-    21,
-    env.slotTimezone
+    endHour,
+    env.slotTimezone,
+    endMinute
   );
 
   for (
@@ -310,6 +328,14 @@ const createSession = asyncHandler(async (req, res) => {
     User.findById(skill.owner),
     loadSettings(),
   ]);
+
+  if (!isWithinAvailability(teacher?.availability, startDate, endDate, env.slotTimezone)) {
+    throw new ApiError(
+      422,
+      'OUTSIDE_AVAILABILITY',
+      "Requested time is outside the teacher's availability"
+    );
+  }
 
   const price = await quote({
     skill,
