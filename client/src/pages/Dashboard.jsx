@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageShell from '../components/layout/PageShell';
 import MyPassCard from '../components/payments/MyPassCard';
+import SessionCard from '../components/sessions/SessionCard';
 import useAuth from '../hooks/useAuth';
 import api from '../api/axios';
 import { formatINR } from '../utils/money';
@@ -9,6 +10,7 @@ import { formatINR } from '../utils/money';
 export default function Dashboard() {
   const { user } = useAuth();
   const [earnings, setEarnings] = useState(null);
+  const [upcomingSessions, setUpcomingSessions] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -16,6 +18,20 @@ export default function Dashboard() {
       .get('/users/me/earnings')
       .then((res) => {
         if (active) setEarnings(res.data);
+      })
+      .catch(() => {});
+    api
+      .get('/sessions', { params: { role: 'all' } })
+      .then((res) => {
+        if (!active) return;
+        const now = Date.now();
+        const upcoming = (res.data.items || [])
+          .filter(
+            (s) => s.status === 'confirmed' && new Date(s.scheduledAt).getTime() > now
+          )
+          .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt))
+          .slice(0, 3);
+        setUpcomingSessions(upcoming);
       })
       .catch(() => {});
     return () => {
@@ -56,6 +72,32 @@ export default function Dashboard() {
             </div>
           </div>
         )}
+
+        <div className="rounded-card border border-charcoal/15 bg-offwhite p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-charcoal">Upcoming Sessions</h2>
+            <Link
+              to="/sessions"
+              className="text-xs font-semibold text-charcoal underline"
+            >
+              View All Sessions
+            </Link>
+          </div>
+          {upcomingSessions.length === 0 ? (
+            <p className="text-sm text-charcoal/70">No upcoming confirmed sessions.</p>
+          ) : (
+            <div className="space-y-3">
+              {upcomingSessions.map((session) => (
+                <SessionCard
+                  key={session._id}
+                  session={session}
+                  role="all"
+                  currentUserId={user?.id}
+                />
+              ))}
+            </div>
+          )}
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Link
