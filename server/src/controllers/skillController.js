@@ -5,7 +5,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const publicUser = require('../utils/publicUser');
 const { searchSkills, matchForUser } = require('../services/matchingService');
 const { priceForSkill } = require('../services/pricingService');
-const { buildSlots } = require('./sessionController');
+const { buildSlots, getNextAvailableSummaryMap } = require('./sessionController');
 
 const LEVELS = ['beginner', 'intermediate', 'advanced'];
 const DURATIONS = [30, 60, 90, 120];
@@ -187,12 +187,20 @@ const search = asyncHandler(async (req, res) => {
     page,
     limit,
   });
+  const availMap = await getNextAvailableSummaryMap(
+    result.skills.map((skill) => ({
+      key: skill._id.toString(),
+      teacherId: skill.owner?._id || skill.owner,
+      durationMinutes: skill.durationMinutes,
+    }))
+  );
   const items = result.skills.map((skill) => {
     const teacher = skill.owner;
     return {
       skill: { ...skill, owner: teacher?._id || skill.owner },
       teacher: publicUser(teacher),
       price: priceForSkill(skill, teacher),
+      availabilitySummary: availMap.get(skill._id.toString()) || null,
     };
   });
 
@@ -206,12 +214,20 @@ const search = asyncHandler(async (req, res) => {
 
 const matches = asyncHandler(async (req, res) => {
   const result = await matchForUser(req.user._id);
+  const availMap = await getNextAvailableSummaryMap(
+    result.skills.map((skill) => ({
+      key: skill._id.toString(),
+      teacherId: skill.owner?._id || skill.owner,
+      durationMinutes: skill.durationMinutes,
+    }))
+  );
   const items = result.skills.map((skill) => {
     const teacher = skill.owner;
     return {
       skill: { ...skill, owner: teacher?._id || skill.owner },
       teacher: publicUser(teacher),
       price: priceForSkill(skill, teacher),
+      availabilitySummary: availMap.get(skill._id.toString()) || null,
     };
   });
 
@@ -233,10 +249,18 @@ const getOne = asyncHandler(async (req, res) => {
   }
 
   const teacher = skill.owner;
+  const availMap = await getNextAvailableSummaryMap([
+    {
+      key: skill._id.toString(),
+      teacherId: teacher?._id || skill.owner,
+      durationMinutes: skill.durationMinutes,
+    },
+  ]);
   res.status(200).json({
     skill: { ...skill, owner: teacher?._id || skill.owner },
     teacher: publicUser(teacher),
     price: priceForSkill(skill, teacher),
+    availabilitySummary: availMap.get(skill._id.toString()) || null,
   });
 });
 
@@ -269,8 +293,8 @@ const getSlots = asyncHandler(async (req, res) => {
 
   const excludeId =
     excludeSession && mongoose.Types.ObjectId.isValid(excludeSession) ? excludeSession : null;
-  const slots = await buildSlots(skill.owner, date, excludeId);
-  res.status(200).json({ date, slots });
+  const slots = await buildSlots(skill.owner, date, skill.durationMinutes, excludeId);
+  res.status(200).json({ date, durationMinutes: skill.durationMinutes, slots });
 });
 
 module.exports = {
