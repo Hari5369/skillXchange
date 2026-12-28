@@ -143,7 +143,7 @@ function computeSlotsForDay({ dateStr, dayConfig, durationMinutes, taken, now = 
       const startAt = new Date(timestamp);
       const endAt = new Date(timestamp + durationMs);
 
-      const isPast = startAt.getTime() <= now;
+      const isPast = endAt.getTime() <= now;
       const isBooked = taken.some((session) => {
         const existingStart = new Date(session.scheduledAt);
         const safeDuration = getSafeDuration(session.durationMinutes);
