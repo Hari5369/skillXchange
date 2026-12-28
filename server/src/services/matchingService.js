@@ -5,7 +5,17 @@ function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-async function searchSkills({ q = '', category = '', page = 1, limit = 12 }) {
+async function searchSkills({
+  q = '',
+  category = '',
+  minPrice,
+  maxPrice,
+  level = '',
+  minRating,
+  sort = 'newest',
+  page = 1,
+  limit = 12,
+}) {
   const filter = { isActive: true };
 
   if (q && q.trim()) {
@@ -17,11 +27,49 @@ async function searchSkills({ q = '', category = '', page = 1, limit = 12 }) {
     filter.category = new RegExp(`^${escapeRegex(category.trim())}$`, 'i');
   }
 
+  if (level && level.trim()) {
+    filter.level = level.trim().toLowerCase();
+  }
+
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    filter.basePrice = {};
+    if (minPrice !== undefined) filter.basePrice.$gte = minPrice;
+    if (maxPrice !== undefined) filter.basePrice.$lte = maxPrice;
+  }
+
+  if (minRating !== undefined && minRating > 0) {
+    const eligibleOwners = await User.find({ ratingAvg: { $gte: minRating } }).distinct('_id');
+    filter.owner = { $in: eligibleOwners };
+  }
+
   const skip = (page - 1) * limit;
+
+  if (sort === 'rating') {
+    const allMatching = await Skill.find(filter)
+      .sort({ createdAt: -1 })
+      .populate('owner', 'name bio ratingAvg ratingCount sessionsTaught')
+      .lean();
+
+    allMatching.sort((a, b) => {
+      const diff = (b.owner?.ratingAvg || 0) - (a.owner?.ratingAvg || 0);
+      if (diff !== 0) return diff;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+    const skills = allMatching.slice(skip, skip + limit);
+    return { skills, count: allMatching.length, page, limit };
+  }
+
+  const sortMap = {
+    price_asc: { basePrice: 1, createdAt: -1 },
+    price_desc: { basePrice: -1, createdAt: -1 },
+    newest: { createdAt: -1 },
+  };
+  const sortSpec = sortMap[sort] || sortMap.newest;
 
   const [skills, count] = await Promise.all([
     Skill.find(filter)
-      .sort({ createdAt: -1 })
+      .sort(sortSpec)
       .skip(skip)
       .limit(limit)
       .populate('owner', 'name bio ratingAvg ratingCount sessionsTaught')

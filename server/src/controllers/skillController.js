@@ -141,10 +141,15 @@ const deactivateSkill = asyncHandler(async (req, res) => {
   res.status(200).json({ skill });
 });
 
+const SORTS = ['price_asc', 'price_desc', 'rating', 'newest'];
+
 const search = asyncHandler(async (req, res) => {
-  const { q = '', category = '' } = req.query;
+  const { q = '', category = '', level = '', sort = 'newest' } = req.query;
   const page = req.query.page === undefined ? 1 : Number(req.query.page);
   const limit = req.query.limit === undefined ? 12 : Number(req.query.limit);
+  const minPrice = req.query.minPrice === undefined || req.query.minPrice === '' ? undefined : Number(req.query.minPrice);
+  const maxPrice = req.query.maxPrice === undefined || req.query.maxPrice === '' ? undefined : Number(req.query.maxPrice);
+  const minRating = req.query.minRating === undefined || req.query.minRating === '' ? undefined : Number(req.query.minRating);
 
   if (!Number.isInteger(page) || page < 1) {
     throw new ApiError(400, 'VALIDATION_ERROR', 'page must be a positive integer');
@@ -152,8 +157,36 @@ const search = asyncHandler(async (req, res) => {
   if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
     throw new ApiError(400, 'VALIDATION_ERROR', 'limit must be an integer between 1 and 50');
   }
+  if (minPrice !== undefined && (!Number.isFinite(minPrice) || minPrice < 0)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'minPrice must be a non-negative number');
+  }
+  if (maxPrice !== undefined && (!Number.isFinite(maxPrice) || maxPrice < 0)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'maxPrice must be a non-negative number');
+  }
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'minPrice cannot exceed maxPrice');
+  }
+  if (level && !LEVELS.includes(String(level).trim().toLowerCase())) {
+    throw new ApiError(400, 'VALIDATION_ERROR', `level must be one of: ${LEVELS.join(', ')}`);
+  }
+  if (minRating !== undefined && (!Number.isFinite(minRating) || minRating < 0 || minRating > 5)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'minRating must be between 0 and 5');
+  }
+  if (sort && !SORTS.includes(sort)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', `sort must be one of: ${SORTS.join(', ')}`);
+  }
 
-  const result = await searchSkills({ q, category, page, limit });
+  const result = await searchSkills({
+    q,
+    category,
+    minPrice,
+    maxPrice,
+    level,
+    minRating,
+    sort,
+    page,
+    limit,
+  });
   const items = result.skills.map((skill) => {
     const teacher = skill.owner;
     return {
