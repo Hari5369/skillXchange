@@ -49,6 +49,20 @@ export default function SkillCard({ skill, teacher, price, to, onEdit, onDeactiv
         <p className="mt-2 text-sm text-charcoal/80">{skill.description}</p>
       )}
 
+      {skill.availabilitySummary?.nextAvailableLabel && (
+        <div className="mt-2.5">
+          <span
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+              skill.availabilitySummary.hasAvailability
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'bg-charcoal/5 text-charcoal/55 border border-charcoal/10'
+            }`}
+          >
+            {skill.availabilitySummary.nextAvailableLabel}
+          </span>
+        </div>
+      )}
+
       <div className="mt-4 flex items-center justify-between">
         <div className="flex items-baseline gap-2">
           <span className="text-sm font-semibold text-charcoal">₹{effectiveRupees}</span>
