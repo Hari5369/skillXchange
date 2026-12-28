@@ -7,32 +7,19 @@ import SkillCard from '../components/skills/SkillCard';
 import SkillForm from '../components/skills/SkillForm';
 import SkillTag from '../components/skills/SkillTag';
 import ProfileDetailsForm from '../components/profile/ProfileDetailsForm';
+import WeeklyAvailabilityPlanner, {
+  DEFAULT_WEEKLY_AVAILABILITY,
+  normalizeAvailabilityForPlanner,
+} from '../components/profile/WeeklyAvailabilityPlanner';
 import api from '../api/axios';
 import useAuth from '../hooks/useAuth';
-
-const WEEKDAYS = [
-  { dayOfWeek: 0, label: 'Sunday' },
-  { dayOfWeek: 1, label: 'Monday' },
-  { dayOfWeek: 2, label: 'Tuesday' },
-  { dayOfWeek: 3, label: 'Wednesday' },
-  { dayOfWeek: 4, label: 'Thursday' },
-  { dayOfWeek: 5, label: 'Friday' },
-  { dayOfWeek: 6, label: 'Saturday' },
-];
-
-const DEFAULT_AVAILABILITY = WEEKDAYS.map(({ dayOfWeek }) => ({
-  dayOfWeek,
-  enabled: true,
-  startTime: '09:00',
-  endTime: '21:00',
-}));
 
 export default function Profile() {
   const { refresh } = useAuth();
   const [profile, setProfile] = useState(null);
   const [skills, setSkills] = useState([]);
   const [learnTags, setLearnTags] = useState([]);
-  const [availability, setAvailability] = useState(DEFAULT_AVAILABILITY);
+  const [availability, setAvailability] = useState(DEFAULT_WEEKLY_AVAILABILITY);
   const [savingAvailability, setSavingAvailability] = useState(false);
   const [availabilityMsg, setAvailabilityMsg] = useState({ type: '', text: '' });
   const [tagInput, setTagInput] = useState('');
@@ -47,13 +34,7 @@ export default function Profile() {
       setProfile(data.user);
       setSkills(data.skills || []);
       setLearnTags(data.learnTags || []);
-      if (Array.isArray(data.user?.availability) && data.user.availability.length === 7) {
-        setAvailability(
-          [...data.user.availability].sort((a, b) => a.dayOfWeek - b.dayOfWeek)
-        );
-      } else {
-        setAvailability(DEFAULT_AVAILABILITY);
-      }
+      setAvailability(normalizeAvailabilityForPlanner(data.user?.availability));
     } finally {
       setLoading(false);
     }
@@ -106,44 +87,18 @@ export default function Profile() {
     await saveTags(learnTags.filter((t) => t !== tag));
   };
 
-  const handleAvailabilityChange = (dayOfWeek, field, value) => {
+  const handleSaveAvailability = async (scheduleToSave) => {
     setAvailabilityMsg({ type: '', text: '' });
-    setAvailability((prev) =>
-      prev.map((item) =>
-        item.dayOfWeek === dayOfWeek ? { ...item, [field]: value } : item
-      )
-    );
-  };
-
-  const handleSaveAvailability = async (e) => {
-    e.preventDefault();
-    setAvailabilityMsg({ type: '', text: '' });
-
-    for (const entry of availability) {
-      if (entry.enabled && entry.startTime >= entry.endTime) {
-        const dayLabel = WEEKDAYS.find((d) => d.dayOfWeek === entry.dayOfWeek)?.label || `Day ${entry.dayOfWeek}`;
-        setAvailabilityMsg({
-          type: 'error',
-          text: `Start time must be before end time for ${dayLabel}.`,
-        });
-        return;
-      }
-    }
-
     setSavingAvailability(true);
     try {
-      const { data } = await api.patch('/users/me', { availability });
-      if (Array.isArray(data.user?.availability)) {
-        setAvailability(
-          [...data.user.availability].sort((a, b) => a.dayOfWeek - b.dayOfWeek)
-        );
-      }
+      const { data } = await api.patch('/users/me', { availability: scheduleToSave });
+      setAvailability(normalizeAvailabilityForPlanner(data.user?.availability));
       await refresh();
       setAvailabilityMsg({ type: 'success', text: 'Availability saved.' });
     } catch (err) {
       setAvailabilityMsg({
         type: 'error',
-        text: err.response?.data?.message || 'Failed to save availability.',
+        text: err.response?.data?.error?.message || err.response?.data?.message || 'Failed to save availability.',
       });
     } finally {
       setSavingAvailability(false);
@@ -240,97 +195,19 @@ export default function Profile() {
                   ))}
                 </div>
               )}
-
-              <div className="pt-4 border-t border-charcoal/10 space-y-4">
-                <div>
-                  <h2 className="text-lg font-semibold text-charcoal">Weekly Availability (IST)</h2>
-                  <p className="text-xs text-charcoal/60">
-                    Set the days and hours students can book your sessions.
-                  </p>
-                </div>
-
-                <form onSubmit={handleSaveAvailability} className="space-y-3">
-                  <div className="space-y-2">
-                    {availability.map((entry) => {
-                      const dayLabel =
-                        WEEKDAYS.find((d) => d.dayOfWeek === entry.dayOfWeek)?.label ||
-                        `Day ${entry.dayOfWeek}`;
-                      return (
-                        <div
-                          key={entry.dayOfWeek}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-charcoal/10 bg-white p-2.5"
-                        >
-                          <label className="flex items-center gap-2 text-sm font-medium text-charcoal min-w-[110px] cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={entry.enabled}
-                              onChange={(e) =>
-                                handleAvailabilityChange(
-                                  entry.dayOfWeek,
-                                  'enabled',
-                                  e.target.checked
-                                )
-                              }
-                              className="h-4 w-4 rounded border-charcoal/30"
-                            />
-                            {dayLabel}
-                          </label>
-
-                          <div className="flex items-center gap-1.5 text-sm">
-                            <input
-                              type="time"
-                              aria-label={`${dayLabel} start time`}
-                              value={entry.startTime}
-                              disabled={!entry.enabled}
-                              onChange={(e) =>
-                                handleAvailabilityChange(
-                                  entry.dayOfWeek,
-                                  'startTime',
-                                  e.target.value
-                                )
-                              }
-                              className="rounded border border-charcoal/20 px-2 py-1 text-xs text-charcoal disabled:opacity-40"
-                            />
-                            <span className="text-charcoal/50">–</span>
-                            <input
-                              type="time"
-                              aria-label={`${dayLabel} end time`}
-                              value={entry.endTime}
-                              disabled={!entry.enabled}
-                              onChange={(e) =>
-                                handleAvailabilityChange(
-                                  entry.dayOfWeek,
-                                  'endTime',
-                                  e.target.value
-                                )
-                              }
-                              className="rounded border border-charcoal/20 px-2 py-1 text-xs text-charcoal disabled:opacity-40"
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {availabilityMsg.text && (
-                    <p
-                      className={`text-xs ${
-                        availabilityMsg.type === 'error'
-                          ? 'text-red-600'
-                          : 'text-emerald-700'
-                      }`}
-                    >
-                      {availabilityMsg.text}
-                    </p>
-                  )}
-
-                  <Button type="submit" disabled={savingAvailability}>
-                    {savingAvailability ? 'Saving...' : 'Save availability'}
-                  </Button>
-                </form>
-              </div>
             </div>
           </div>
+        )}
+
+        {!loading && (
+          <WeeklyAvailabilityPlanner
+            availability={availability}
+            onChange={setAvailability}
+            onSave={handleSaveAvailability}
+            saving={savingAvailability}
+            message={availabilityMsg}
+            onClearMessage={() => setAvailabilityMsg({ type: '', text: '' })}
+          />
         )}
       </div>
     </PageShell>

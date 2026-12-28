@@ -88,8 +88,18 @@ const userSchema = new mongoose.Schema({
         _id: false,
         dayOfWeek: { type: Number, required: true, min: 0, max: 6 },
         enabled: { type: Boolean, required: true, default: true },
-        startTime: { type: String, required: true, default: '09:00' },
-        endTime: { type: String, required: true, default: '21:00' },
+        startTime: { type: String, default: '09:00' },
+        endTime: { type: String, default: '21:00' },
+        periods: {
+          type: [
+            {
+              _id: false,
+              startTime: { type: String, required: true },
+              endTime: { type: String, required: true },
+            },
+          ],
+          default: undefined,
+        },
       },
     ],
     default: undefined,
