@@ -388,18 +388,20 @@ const listMine = asyncHandler(async (req, res) => {
 
   const role = req.query.role || 'learner';
 
-  if (role !== 'learner' && role !== 'teacher') {
+  if (role !== 'learner' && role !== 'teacher' && role !== 'all') {
     throw new ApiError(
       400,
       'VALIDATION_ERROR',
-      'role must be learner or teacher'
+      'role must be learner, teacher, or all'
     );
   }
 
   const filter =
-    role === 'teacher'
-      ? { teacher: req.user._id }
-      : { learner: req.user._id };
+    role === 'all'
+      ? { $or: [{ teacher: req.user._id }, { learner: req.user._id }] }
+      : role === 'teacher'
+        ? { teacher: req.user._id }
+        : { learner: req.user._id };
 
   const items = await Session.find(filter)
     .sort({ scheduledAt: -1 })
@@ -414,10 +416,22 @@ const listMine = asyncHandler(async (req, res) => {
     .populate('skill', 'name category level durationMinutes')
     .lean();
 
+  const sessionIds = items.map((s) => s._id);
+  const payments =
+    sessionIds.length > 0
+      ? await Payment.find({ session: { $in: sessionIds } })
+          .select('session status')
+          .lean()
+      : [];
+  const paymentBySession = new Map(
+    payments.map((p) => [p.session.toString(), p.status])
+  );
+
   const sanitized = items.map((s) => ({
     ...s,
     teacher: publicUser(s.teacher),
     learner: publicUser(s.learner),
+    paymentStatus: paymentBySession.get(s._id.toString()) || null,
   }));
 
   res.status(200).json({
