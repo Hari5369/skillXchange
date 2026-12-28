@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Spinner from '../components/common/Spinner';
 import api from '../api/axios';
+import useAuth from '../hooks/useAuth';
 
 const STEPS = [
   { title: '1. Pick a skill', desc: 'Search peer-taught skills or view your personalised matches.' },
@@ -20,6 +21,7 @@ function getInitials(name) {
 }
 
 export default function Home() {
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [headerQuery, setHeaderQuery] = useState('');
   const [heroQuery, setHeroQuery] = useState('');
@@ -107,15 +109,38 @@ export default function Home() {
                   />
                 </form>
 
-                <Link to="/login" className="text-xs font-semibold text-charcoal/80 hover:text-charcoal">
-                  Log in
-                </Link>
-                <Link
-                  to="/register"
-                  className="rounded-control bg-charcoal px-3.5 py-1.5 text-xs font-semibold text-offwhite hover:opacity-90"
-                >
-                  Sign up
-                </Link>
+                {user ? (
+                  <>
+                    <Link
+                      to="/dashboard"
+                      className="text-xs font-semibold text-charcoal/80 hover:text-charcoal"
+                    >
+                      {user.name}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await logout();
+                        navigate('/login', { replace: true });
+                      }}
+                      className="rounded-control border border-charcoal/25 px-3.5 py-1.5 text-xs font-semibold text-charcoal hover:bg-charcoal/5"
+                    >
+                      Logout
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/login" className="text-xs font-semibold text-charcoal/80 hover:text-charcoal">
+                      Log in
+                    </Link>
+                    <Link
+                      to="/register"
+                      className="rounded-control bg-charcoal px-3.5 py-1.5 text-xs font-semibold text-offwhite hover:opacity-90"
+                    >
+                      Sign up
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
 
