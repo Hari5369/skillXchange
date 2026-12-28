@@ -4,8 +4,9 @@ const User = require('../models/User');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const publicUser = require('../utils/publicUser');
-const { validateAndNormalizeAvailability } = require('../utils/availability');
+const { validateAndNormalizeAvailability, getEffectiveAvailability } = require('../utils/availability');
 const { priceForSkill } = require('../services/pricingService');
+const { getNextAvailableSummaryMap } = require('./sessionController');
 
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 const PHONE_RE = /^[0-9]{10,15}$/;
@@ -168,13 +169,22 @@ const getPublicTeacher = asyncHandler(async (req, res) => {
   }
 
   const rawSkills = await Skill.find({ owner: user._id, isActive: true }).sort({ createdAt: -1 }).lean();
+  const availMap = await getNextAvailableSummaryMap(
+    rawSkills.map((skill) => ({
+      key: skill._id.toString(),
+      teacherId: user._id,
+      durationMinutes: skill.durationMinutes,
+    }))
+  );
   const skills = rawSkills.map((skill) => ({
     skill,
     price: priceForSkill(skill, user),
+    availabilitySummary: availMap.get(skill._id.toString()) || null,
   }));
 
   res.status(200).json({
     user: publicUser(user),
+    availability: getEffectiveAvailability(user.availability),
     skills,
     priceSummary: {
       isNewTeacher: user.ratingCount === 0,

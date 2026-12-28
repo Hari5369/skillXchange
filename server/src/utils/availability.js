@@ -236,9 +236,12 @@ module.exports = {
   DEFAULT_START_TIME,
   DEFAULT_END_TIME,
   getDefaultAvailability,
+  parseTimeToMinutes,
   validateAndNormalizeAvailability,
   getEffectiveAvailability,
   getDayOfWeekForDateStr,
   getDayAvailability,
   isWithinAvailability,
+  formatDateStrInTz,
+  addDaysToDateStr,
 };

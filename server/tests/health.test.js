@@ -10,7 +10,16 @@ afterAll(async () => {
   await stopTestDb();
 });
 
-describe('GET /api/health', () => {
+describe('GET / and GET /api/health', () => {
+  it('returns 200 on root /', async () => {
+    const res = await request(app).get('/');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      success: true,
+      message: 'SkillXchange API is running',
+    });
+  });
+
   it('returns 200 and status ok', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
