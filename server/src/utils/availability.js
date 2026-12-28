@@ -20,6 +20,7 @@ function getDefaultAvailability() {
     enabled: true,
     startTime: DEFAULT_START_TIME,
     endTime: DEFAULT_END_TIME,
+    ranges: [{ startTime: DEFAULT_START_TIME, endTime: DEFAULT_END_TIME }],
   }));
 }
 
@@ -29,6 +30,67 @@ function parseTimeToMinutes(timeStr) {
   }
   const [hours, minutes] = timeStr.split(':').map(Number);
   return hours * 60 + minutes;
+}
+
+function extractEntryRanges(entry) {
+  if (Array.isArray(entry.ranges) && entry.ranges.length > 0) {
+    return entry.ranges;
+  }
+  return [
+    {
+      startTime: entry.startTime ?? DEFAULT_START_TIME,
+      endTime: entry.endTime ?? DEFAULT_END_TIME,
+    },
+  ];
+}
+
+function validateAndNormalizeRanges(ranges, dayOfWeek, enabled) {
+  if (!Array.isArray(ranges) || ranges.length === 0) {
+    if (!enabled) {
+      return {
+        value: [{ startTime: DEFAULT_START_TIME, endTime: DEFAULT_END_TIME }],
+      };
+    }
+    return { error: `At least one time range is required for enabled day ${dayOfWeek}` };
+  }
+
+  const parsed = [];
+  for (const r of ranges) {
+    if (!r || typeof r !== 'object') {
+      return { error: `Each time range for day ${dayOfWeek} must be an object` };
+    }
+    const startTime = r.startTime;
+    const endTime = r.endTime;
+    const startMinutes = parseTimeToMinutes(startTime);
+    const endMinutes = parseTimeToMinutes(endTime);
+
+    if (startMinutes === null || endMinutes === null) {
+      return { error: 'startTime and endTime must be in HH:MM (24-hour) format' };
+    }
+    if (enabled && startMinutes >= endMinutes) {
+      return { error: `startTime must be before endTime for day ${dayOfWeek}` };
+    }
+    if (!enabled && startMinutes > endMinutes) {
+      return { error: `startTime must be before endTime for day ${dayOfWeek}` };
+    }
+    parsed.push({ startTime, endTime, startMinutes, endMinutes });
+  }
+
+  parsed.sort((a, b) => a.startMinutes - b.startMinutes || a.endMinutes - b.endMinutes);
+
+  if (enabled) {
+    for (let i = 1; i < parsed.length; i += 1) {
+      if (parsed[i].startMinutes < parsed[i - 1].endMinutes) {
+        return {
+          error: `Availability ranges overlap on day ${dayOfWeek} (${parsed[i - 1].startTime}-${parsed[i - 1].endTime} and ${parsed[i].startTime}-${parsed[i].endTime})`,
+        };
+      }
+    }
+  }
+
+  return {
+    value: parsed.map(({ startTime, endTime }) => ({ startTime, endTime })),
+  };
 }
 
 function validateAndNormalizeAvailability(availability) {
@@ -58,25 +120,19 @@ function validateAndNormalizeAvailability(availability) {
       return { error: 'enabled must be a boolean' };
     }
 
-    const startTime = entry.startTime ?? DEFAULT_START_TIME;
-    const endTime = entry.endTime ?? DEFAULT_END_TIME;
-
-    const startMinutes = parseTimeToMinutes(startTime);
-    const endMinutes = parseTimeToMinutes(endTime);
-
-    if (startMinutes === null || endMinutes === null) {
-      return { error: 'startTime and endTime must be in HH:MM (24-hour) format' };
+    const rawRanges = extractEntryRanges(entry);
+    const rangeResult = validateAndNormalizeRanges(rawRanges, dayOfWeek, entry.enabled);
+    if (rangeResult.error) {
+      return { error: rangeResult.error };
     }
 
-    if (entry.enabled && startMinutes >= endMinutes) {
-      return { error: `startTime must be before endTime for day ${dayOfWeek}` };
-    }
-
+    const ranges = rangeResult.value;
     normalized.push({
       dayOfWeek,
       enabled: entry.enabled,
-      startTime,
-      endTime,
+      startTime: ranges[0].startTime,
+      endTime: ranges[0].endTime,
+      ranges,
     });
   }
 
@@ -92,11 +148,26 @@ function getEffectiveAvailability(availability) {
   const byDay = new Map();
   for (const entry of availability) {
     if (entry && Number.isInteger(entry.dayOfWeek) && entry.dayOfWeek >= 0 && entry.dayOfWeek <= 6) {
+      const rawRanges = extractEntryRanges(entry).filter(
+        (r) =>
+          r &&
+          parseTimeToMinutes(r.startTime) !== null &&
+          parseTimeToMinutes(r.endTime) !== null &&
+          parseTimeToMinutes(r.startTime) < parseTimeToMinutes(r.endTime)
+      );
+      const sortedRanges =
+        rawRanges.length > 0
+          ? [...rawRanges]
+              .map((r) => ({ startTime: r.startTime, endTime: r.endTime }))
+              .sort((a, b) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime))
+          : [{ startTime: entry.startTime || DEFAULT_START_TIME, endTime: entry.endTime || DEFAULT_END_TIME }];
+
       byDay.set(entry.dayOfWeek, {
         dayOfWeek: entry.dayOfWeek,
         enabled: Boolean(entry.enabled),
-        startTime: entry.startTime || DEFAULT_START_TIME,
-        endTime: entry.endTime || DEFAULT_END_TIME,
+        startTime: sortedRanges[0].startTime,
+        endTime: sortedRanges[0].endTime,
+        ranges: sortedRanges,
       });
     }
   }
@@ -108,6 +179,7 @@ function getEffectiveAvailability(availability) {
         enabled: true,
         startTime: DEFAULT_START_TIME,
         endTime: DEFAULT_END_TIME,
+        ranges: [{ startTime: DEFAULT_START_TIME, endTime: DEFAULT_END_TIME }],
       }
     );
   });
@@ -153,22 +225,41 @@ function isWithinAvailability(availability, startDate, endDate, timeZone = 'Asia
     return false;
   }
 
-  const [startHour, startMinute] = dayConfig.startTime.split(':').map(Number);
-  const [endHour, endMinute] = dayConfig.endTime.split(':').map(Number);
+  const ranges = Array.isArray(dayConfig.ranges) && dayConfig.ranges.length > 0
+    ? dayConfig.ranges
+    : [{ startTime: dayConfig.startTime, endTime: dayConfig.endTime }];
 
-  const windowStart = zonedDateTimeToUtc(dateStr, startHour, timeZone, startMinute);
-  const windowEnd = zonedDateTimeToUtc(dateStr, endHour, timeZone, endMinute);
+  return ranges.some((range) => {
+    const [startHour, startMinute] = range.startTime.split(':').map(Number);
+    const [endHour, endMinute] = range.endTime.split(':').map(Number);
 
-  return startDate.getTime() >= windowStart.getTime() && endDate.getTime() <= windowEnd.getTime();
+    const windowStart = zonedDateTimeToUtc(dateStr, startHour, timeZone, startMinute);
+    const windowEnd = zonedDateTimeToUtc(dateStr, endHour, timeZone, endMinute);
+
+    return startDate.getTime() >= windowStart.getTime() && endDate.getTime() <= windowEnd.getTime();
+  });
+}
+
+function formatDateStrInTz(date, timeZone = 'Asia/Kolkata') {
+  return getZonedDateInfo(date, timeZone).dateStr;
+}
+
+function addDaysToDateStr(dateStr, offsetDays, timeZone = 'Asia/Kolkata') {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const base = new Date(Date.UTC(year, month - 1, day + offsetDays, 12, 0, 0));
+  return formatDateStrInTz(base, timeZone);
 }
 
 module.exports = {
   DEFAULT_START_TIME,
   DEFAULT_END_TIME,
   getDefaultAvailability,
+  parseTimeToMinutes,
   validateAndNormalizeAvailability,
   getEffectiveAvailability,
   getDayOfWeekForDateStr,
   getDayAvailability,
   isWithinAvailability,
+  formatDateStrInTz,
+  addDaysToDateStr,
 };
