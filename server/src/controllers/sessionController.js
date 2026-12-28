@@ -16,6 +16,9 @@ const {
   getDayOfWeekForDateStr,
   getDayAvailability,
   isWithinAvailability,
+  getEffectiveAvailability,
+  formatDateStrInTz,
+  addDaysToDateStr,
 } = require('../utils/availability');
 const { refundForCancellation } = require('../services/refundService');
 const { createNotification } = require('../services/notificationService');
@@ -108,6 +111,151 @@ async function expireStaleSessions() {
   );
 }
 
+function computeSlotsForDay({ dateStr, dayConfig, durationMinutes, taken, now = Date.now(), timeZone = env.slotTimezone }) {
+  if (!dayConfig || !dayConfig.enabled) {
+    return [];
+  }
+
+  const ranges = Array.isArray(dayConfig.ranges) && dayConfig.ranges.length > 0
+    ? dayConfig.ranges
+    : [{ startTime: dayConfig.startTime, endTime: dayConfig.endTime }];
+
+  const durationMs = durationMinutes * 60 * 1000;
+  const slotIntervalMs = SLOT_INTERVAL_MINUTES * 60 * 1000;
+  const seenStarts = new Set();
+  const slots = [];
+
+  for (const range of ranges) {
+    const [startHour, startMinute] = range.startTime.split(':').map(Number);
+    const [endHour, endMinute] = range.endTime.split(':').map(Number);
+
+    const rangeStart = zonedDateTimeToUtc(dateStr, startHour, timeZone, startMinute);
+    const rangeEnd = zonedDateTimeToUtc(dateStr, endHour, timeZone, endMinute);
+
+    for (
+      let timestamp = rangeStart.getTime();
+      timestamp + durationMs <= rangeEnd.getTime();
+      timestamp += slotIntervalMs
+    ) {
+      if (seenStarts.has(timestamp)) continue;
+      seenStarts.add(timestamp);
+
+      const startAt = new Date(timestamp);
+      const endAt = new Date(timestamp + durationMs);
+
+      const isPast = startAt.getTime() <= now;
+      const isBooked = taken.some((session) => {
+        const existingStart = new Date(session.scheduledAt);
+        const safeDuration = getSafeDuration(session.durationMinutes);
+        const existingEnd = new Date(existingStart.getTime() + safeDuration * 60 * 1000);
+        return sessionsOverlap(startAt, endAt, existingStart, existingEnd);
+      });
+
+      let status = 'available';
+      if (isPast) status = 'past';
+      else if (isBooked) status = 'booked';
+
+      slots.push({
+        startAt: startAt.toISOString(),
+        endAt: endAt.toISOString(),
+        available: status === 'available',
+        booked: isBooked,
+        status,
+      });
+    }
+  }
+
+  slots.sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
+  return slots;
+}
+
+function formatNextSlotLabel(iso, dateStr, todayStr, tomorrowStr, timeZone = env.slotTimezone) {
+  const timeText = new Date(iso).toLocaleTimeString('en-IN', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  if (dateStr === todayStr) return `Today, ${timeText}`;
+  if (dateStr === tomorrowStr) return `Tomorrow, ${timeText}`;
+  const dayText = new Date(iso).toLocaleDateString('en-IN', {
+    timeZone,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+  return `${dayText}, ${timeText}`;
+}
+
+async function getNextAvailableSummaryMap(entries, { maxDays = 14 } = {}) {
+  const summaryMap = new Map();
+  if (!Array.isArray(entries) || entries.length === 0) return summaryMap;
+
+  await expireStaleSessions();
+
+  const teacherIds = [...new Set(entries.map((e) => String(e.teacherId)).filter(Boolean))];
+  const now = Date.now();
+  const todayStr = formatDateStrInTz(new Date(now), env.slotTimezone);
+  const tomorrowStr = addDaysToDateStr(todayStr, 1, env.slotTimezone);
+  const rangeStart = new Date(zonedDateTimeToUtc(todayStr, 0, env.slotTimezone).getTime() - MAX_SESSION_DURATION_MINUTES * 60 * 1000);
+  const lastDateStr = addDaysToDateStr(todayStr, maxDays, env.slotTimezone);
+  const rangeEnd = zonedDateTimeToUtc(lastDateStr, 0, env.slotTimezone);
+
+  const [teachers, sessions] = await Promise.all([
+    User.find({ _id: { $in: teacherIds } }).select('availability').lean(),
+    Session.find({
+      teacher: { $in: teacherIds },
+      status: { $in: ACTIVE_HOLD_STATUSES },
+      scheduledAt: { $gte: rangeStart, $lt: rangeEnd },
+    }).select('teacher scheduledAt durationMinutes').lean(),
+  ]);
+
+  const teacherMap = new Map(teachers.map((t) => [t._id.toString(), t]));
+  const sessionsByTeacher = new Map();
+  for (const s of sessions) {
+    const tid = s.teacher.toString();
+    if (!sessionsByTeacher.has(tid)) sessionsByTeacher.set(tid, []);
+    sessionsByTeacher.get(tid).push(s);
+  }
+
+  for (const entry of entries) {
+    const tid = String(entry.teacherId);
+    const durationMinutes = isValidDuration(entry.durationMinutes) ? Number(entry.durationMinutes) : 60;
+    const teacher = teacherMap.get(tid);
+    const effective = getEffectiveAvailability(teacher?.availability);
+    const taken = sessionsByTeacher.get(tid) || [];
+
+    let found = null;
+    for (let d = 0; d < maxDays; d += 1) {
+      const dateStr = addDaysToDateStr(todayStr, d, env.slotTimezone);
+      const dayOfWeek = getDayOfWeekForDateStr(dateStr, env.slotTimezone);
+      const dayConfig = effective.find((x) => x.dayOfWeek === dayOfWeek);
+      const slots = computeSlotsForDay({ dateStr, dayConfig, durationMinutes, taken, now });
+      const firstOpen = slots.find((s) => s.available);
+      if (firstOpen) {
+        found = {
+          hasAvailability: true,
+          nextAvailableAt: firstOpen.startAt,
+          dayTag: d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'later',
+          nextAvailableLabel: formatNextSlotLabel(firstOpen.startAt, dateStr, todayStr, tomorrowStr),
+        };
+        break;
+      }
+    }
+
+    summaryMap.set(
+      entry.key,
+      found || {
+        hasAvailability: false,
+        nextAvailableAt: null,
+        dayTag: 'none',
+        nextAvailableLabel: null,
+      }
+    );
+  }
+
+  return summaryMap;
+}
+
 async function buildSlots(
   teacherId,
   dateStr,
@@ -115,12 +263,6 @@ async function buildSlots(
   fourthArg = undefined
 ) {
   await expireStaleSessions();
-
-  // Support both:
-  // buildSlots(teacherId, dateStr, durationMinutes)
-  // buildSlots(teacherId, dateStr, excludeSessionId)
-  // buildSlots(teacherId, dateStr, durationMinutes, excludeSessionId)
-  // buildSlots(teacherId, dateStr, excludeSessionId, durationMinutes)
 
   let durationMinutes = 60;
   let excludeSessionId = null;
@@ -190,69 +332,14 @@ async function buildSlots(
   const dayOfWeek = getDayOfWeekForDateStr(dateStr, env.slotTimezone);
   const dayConfig = getDayAvailability(teacher?.availability, dayOfWeek);
 
-  if (!dayConfig || !dayConfig.enabled) {
-    return [];
-  }
-
-  const [startHour, startMinute] = dayConfig.startTime.split(':').map(Number);
-  const [endHour, endMinute] = dayConfig.endTime.split(':').map(Number);
-
-  const now = Date.now();
-  const slots = [];
-
-  const durationMs = durationMinutes * 60 * 1000;
-  const slotIntervalMs = SLOT_INTERVAL_MINUTES * 60 * 1000;
-
-  const startOfDay = zonedDateTimeToUtc(
+  return computeSlotsForDay({
     dateStr,
-    startHour,
-    env.slotTimezone,
-    startMinute
-  );
-
-  const endOfDay = zonedDateTimeToUtc(
-    dateStr,
-    endHour,
-    env.slotTimezone,
-    endMinute
-  );
-
-  for (
-    let timestamp = startOfDay.getTime();
-    timestamp + durationMs <= endOfDay.getTime();
-    timestamp += slotIntervalMs
-  ) {
-    const startAt = new Date(timestamp);
-    const endAt = new Date(timestamp + durationMs);
-
-    const available =
-      startAt.getTime() > now &&
-      !taken.some((session) => {
-        const existingStart = new Date(session.scheduledAt);
-        const safeDuration = getSafeDuration(
-          session.durationMinutes
-        );
-
-        const existingEnd = new Date(
-          existingStart.getTime() + safeDuration * 60 * 1000
-        );
-
-        return sessionsOverlap(
-          startAt,
-          endAt,
-          existingStart,
-          existingEnd
-        );
-      });
-
-    slots.push({
-      startAt: startAt.toISOString(),
-      endAt: endAt.toISOString(),
-      available,
-    });
-  }
-
-  return slots;
+    dayConfig,
+    durationMinutes,
+    taken,
+    now: Date.now(),
+    timeZone: env.slotTimezone,
+  });
 }
 
 const createSession = asyncHandler(async (req, res) => {
@@ -758,6 +845,7 @@ const rescheduleSession = asyncHandler(async (req, res) => {
 
 module.exports = {
   buildSlots,
+  getNextAvailableSummaryMap,
   expireStaleSessions,
   createSession,
   listMine,

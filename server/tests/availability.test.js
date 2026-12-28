@@ -96,11 +96,12 @@ describe('Teacher Availability', () => {
 
     expect(patchRes.status).toBe(200);
     expect(patchRes.body.user.availability[0].enabled).toBe(false);
-    expect(patchRes.body.user.availability[1]).toEqual({
+    expect(patchRes.body.user.availability[1]).toMatchObject({
       dayOfWeek: 1,
       enabled: true,
       startTime: '10:00',
       endTime: '17:00',
+      ranges: [{ startTime: '10:00', endTime: '17:00' }],
     });
 
     const publicRes = await request(app)

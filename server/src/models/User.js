@@ -90,6 +90,16 @@ const userSchema = new mongoose.Schema({
         enabled: { type: Boolean, required: true, default: true },
         startTime: { type: String, required: true, default: '09:00' },
         endTime: { type: String, required: true, default: '21:00' },
+        ranges: {
+          type: [
+            {
+              _id: false,
+              startTime: { type: String, required: true },
+              endTime: { type: String, required: true },
+            },
+          ],
+          default: undefined,
+        },
       },
     ],
     default: undefined,
