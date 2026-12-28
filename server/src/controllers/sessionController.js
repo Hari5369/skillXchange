@@ -230,30 +230,33 @@ async function buildSlots(
       const startAt = new Date(timestamp);
       const endAt = new Date(timestamp + durationMs);
 
-      const available =
-        startAt.getTime() > now &&
-        !taken.some((session) => {
-          const existingStart = new Date(session.scheduledAt);
-          const safeDuration = getSafeDuration(
-            session.durationMinutes
-          );
+      const isPast = endAt.getTime() <= now;
+      const isBooked = taken.some((session) => {
+        const existingStart = new Date(session.scheduledAt);
+        const safeDuration = getSafeDuration(
+          session.durationMinutes
+        );
 
-          const existingEnd = new Date(
-            existingStart.getTime() + safeDuration * 60 * 1000
-          );
+        const existingEnd = new Date(
+          existingStart.getTime() + safeDuration * 60 * 1000
+        );
 
-          return sessionsOverlap(
-            startAt,
-            endAt,
-            existingStart,
-            existingEnd
-          );
-        });
+        return sessionsOverlap(
+          startAt,
+          endAt,
+          existingStart,
+          existingEnd
+        );
+      });
+
+      const available = !isPast && !isBooked;
 
       slots.push({
         startAt: startAt.toISOString(),
         endAt: endAt.toISOString(),
         available,
+        isPast,
+        isBooked,
       });
     }
   }
