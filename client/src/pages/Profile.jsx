@@ -23,9 +23,35 @@ const WEEKDAYS = [
 const DEFAULT_AVAILABILITY = WEEKDAYS.map(({ dayOfWeek }) => ({
   dayOfWeek,
   enabled: true,
-  startTime: '09:00',
-  endTime: '21:00',
+  ranges: [{ startTime: '09:00', endTime: '21:00' }],
 }));
+
+function normalizeAvailabilityForEditor(list) {
+  if (!Array.isArray(list) || list.length !== 7) {
+    return DEFAULT_AVAILABILITY;
+  }
+  return [...list]
+    .sort((a, b) => a.dayOfWeek - b.dayOfWeek)
+    .map((entry) => {
+      const ranges =
+        Array.isArray(entry.ranges) && entry.ranges.length > 0
+          ? entry.ranges.map((r) => ({
+              startTime: r.startTime || '09:00',
+              endTime: r.endTime || '21:00',
+            }))
+          : [
+              {
+                startTime: entry.startTime || '09:00',
+                endTime: entry.endTime || '21:00',
+              },
+            ];
+      return {
+        dayOfWeek: entry.dayOfWeek,
+        enabled: Boolean(entry.enabled),
+        ranges,
+      };
+    });
+}
 
 export default function Profile() {
   const { refresh } = useAuth();
@@ -48,9 +74,7 @@ export default function Profile() {
       setSkills(data.skills || []);
       setLearnTags(data.learnTags || []);
       if (Array.isArray(data.user?.availability) && data.user.availability.length === 7) {
-        setAvailability(
-          [...data.user.availability].sort((a, b) => a.dayOfWeek - b.dayOfWeek)
-        );
+        setAvailability(normalizeAvailabilityForEditor(data.user.availability));
       } else {
         setAvailability(DEFAULT_AVAILABILITY);
       }
@@ -106,13 +130,71 @@ export default function Profile() {
     await saveTags(learnTags.filter((t) => t !== tag));
   };
 
-  const handleAvailabilityChange = (dayOfWeek, field, value) => {
+  const handleToggleDay = (dayOfWeek, enabled) => {
     setAvailabilityMsg({ type: '', text: '' });
     setAvailability((prev) =>
-      prev.map((item) =>
-        item.dayOfWeek === dayOfWeek ? { ...item, [field]: value } : item
-      )
+      prev.map((item) => (item.dayOfWeek === dayOfWeek ? { ...item, enabled } : item))
     );
+  };
+
+  const handleRangeChange = (dayOfWeek, index, field, value) => {
+    setAvailabilityMsg({ type: '', text: '' });
+    setAvailability((prev) =>
+      prev.map((item) => {
+        if (item.dayOfWeek !== dayOfWeek) return item;
+        const nextRanges = item.ranges.map((r, i) =>
+          i === index ? { ...r, [field]: value } : r
+        );
+        return { ...item, ranges: nextRanges };
+      })
+    );
+  };
+
+  const handleAddRange = (dayOfWeek) => {
+    setAvailabilityMsg({ type: '', text: '' });
+    setAvailability((prev) =>
+      prev.map((item) => {
+        if (item.dayOfWeek !== dayOfWeek) return item;
+        const last = item.ranges[item.ranges.length - 1];
+        const nextStart = last?.endTime && last.endTime < '22:00' ? last.endTime : '14:00';
+        const nextEnd = nextStart < '18:00' ? '18:00' : '21:00';
+        return {
+          ...item,
+          enabled: true,
+          ranges: [...item.ranges, { startTime: nextStart, endTime: nextEnd }],
+        };
+      })
+    );
+  };
+
+  const handleRemoveRange = (dayOfWeek, index) => {
+    setAvailabilityMsg({ type: '', text: '' });
+    setAvailability((prev) =>
+      prev.map((item) => {
+        if (item.dayOfWeek !== dayOfWeek) return item;
+        if (item.ranges.length <= 1) return item;
+        return {
+          ...item,
+          ranges: item.ranges.filter((_, i) => i !== index),
+        };
+      })
+    );
+  };
+
+  const getDayError = (entry) => {
+    if (!entry.enabled) return '';
+    for (const r of entry.ranges) {
+      if (!r.startTime || !r.endTime || r.startTime >= r.endTime) {
+        return 'Start time must be before end time.';
+      }
+    }
+    const sorted = [...entry.ranges].sort((a, b) => a.startTime.localeCompare(b.startTime));
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i].startTime < sorted[i - 1].endTime) {
+        return `Overlapping ranges (${sorted[i - 1].startTime}–${sorted[i - 1].endTime} and ${sorted[i].startTime}–${sorted[i].endTime}).`;
+      }
+    }
+    return '';
   };
 
   const handleSaveAvailability = async (e) => {
@@ -120,11 +202,14 @@ export default function Profile() {
     setAvailabilityMsg({ type: '', text: '' });
 
     for (const entry of availability) {
-      if (entry.enabled && entry.startTime >= entry.endTime) {
-        const dayLabel = WEEKDAYS.find((d) => d.dayOfWeek === entry.dayOfWeek)?.label || `Day ${entry.dayOfWeek}`;
+      const err = getDayError(entry);
+      if (err) {
+        const dayLabel =
+          WEEKDAYS.find((d) => d.dayOfWeek === entry.dayOfWeek)?.label ||
+          `Day ${entry.dayOfWeek}`;
         setAvailabilityMsg({
           type: 'error',
-          text: `Start time must be before end time for ${dayLabel}.`,
+          text: `${dayLabel}: ${err}`,
         });
         return;
       }
@@ -132,11 +217,14 @@ export default function Profile() {
 
     setSavingAvailability(true);
     try {
-      const { data } = await api.patch('/users/me', { availability });
+      const payload = availability.map((entry) => ({
+        dayOfWeek: entry.dayOfWeek,
+        enabled: entry.enabled,
+        ranges: entry.ranges,
+      }));
+      const { data } = await api.patch('/users/me', { availability: payload });
       if (Array.isArray(data.user?.availability)) {
-        setAvailability(
-          [...data.user.availability].sort((a, b) => a.dayOfWeek - b.dayOfWeek)
-        );
+        setAvailability(normalizeAvailabilityForEditor(data.user.availability));
       }
       await refresh();
       setAvailabilityMsg({ type: 'success', text: 'Availability saved.' });
@@ -250,63 +338,101 @@ export default function Profile() {
                 </div>
 
                 <form onSubmit={handleSaveAvailability} className="space-y-3">
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {availability.map((entry) => {
                       const dayLabel =
                         WEEKDAYS.find((d) => d.dayOfWeek === entry.dayOfWeek)?.label ||
                         `Day ${entry.dayOfWeek}`;
+                      const dayError = getDayError(entry);
                       return (
                         <div
                           key={entry.dayOfWeek}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-charcoal/10 bg-white p-2.5"
+                          className={`rounded-lg border p-3 transition-colors ${
+                            dayError
+                              ? 'border-red-300 bg-red-50/40'
+                              : entry.enabled
+                              ? 'border-charcoal/15 bg-white'
+                              : 'border-charcoal/10 bg-charcoal/[0.02]'
+                          }`}
                         >
-                          <label className="flex items-center gap-2 text-sm font-medium text-charcoal min-w-[110px] cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={entry.enabled}
-                              onChange={(e) =>
-                                handleAvailabilityChange(
-                                  entry.dayOfWeek,
-                                  'enabled',
-                                  e.target.checked
-                                )
-                              }
-                              className="h-4 w-4 rounded border-charcoal/30"
-                            />
-                            {dayLabel}
-                          </label>
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="flex items-center gap-2 text-sm font-medium text-charcoal cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={entry.enabled}
+                                onChange={(e) =>
+                                  handleToggleDay(entry.dayOfWeek, e.target.checked)
+                                }
+                                className="h-4 w-4 rounded border-charcoal/30"
+                              />
+                              {dayLabel}
+                            </label>
 
-                          <div className="flex items-center gap-1.5 text-sm">
-                            <input
-                              type="time"
-                              aria-label={`${dayLabel} start time`}
-                              value={entry.startTime}
-                              disabled={!entry.enabled}
-                              onChange={(e) =>
-                                handleAvailabilityChange(
-                                  entry.dayOfWeek,
-                                  'startTime',
-                                  e.target.value
-                                )
-                              }
-                              className="rounded border border-charcoal/20 px-2 py-1 text-xs text-charcoal disabled:opacity-40"
-                            />
-                            <span className="text-charcoal/50">–</span>
-                            <input
-                              type="time"
-                              aria-label={`${dayLabel} end time`}
-                              value={entry.endTime}
-                              disabled={!entry.enabled}
-                              onChange={(e) =>
-                                handleAvailabilityChange(
-                                  entry.dayOfWeek,
-                                  'endTime',
-                                  e.target.value
-                                )
-                              }
-                              className="rounded border border-charcoal/20 px-2 py-1 text-xs text-charcoal disabled:opacity-40"
-                            />
+                            {entry.enabled ? (
+                              <button
+                                type="button"
+                                onClick={() => handleAddRange(entry.dayOfWeek)}
+                                className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                              >
+                                + Add range
+                              </button>
+                            ) : (
+                              <span className="text-xs text-charcoal/45">Unavailable</span>
+                            )}
                           </div>
+
+                          {entry.enabled && (
+                            <div className="mt-2.5 space-y-2 pl-6">
+                              {entry.ranges.map((range, idx) => (
+                                <div
+                                  key={idx}
+                                  className="flex flex-wrap items-center gap-2 text-sm"
+                                >
+                                  <input
+                                    type="time"
+                                    aria-label={`${dayLabel} range ${idx + 1} start time`}
+                                    value={range.startTime}
+                                    onChange={(e) =>
+                                      handleRangeChange(
+                                        entry.dayOfWeek,
+                                        idx,
+                                        'startTime',
+                                        e.target.value
+                                      )
+                                    }
+                                    className="rounded border border-charcoal/20 bg-white px-2.5 py-1 text-xs text-charcoal focus:border-indigo-500 focus:outline-none"
+                                  />
+                                  <span className="text-charcoal/50">–</span>
+                                  <input
+                                    type="time"
+                                    aria-label={`${dayLabel} range ${idx + 1} end time`}
+                                    value={range.endTime}
+                                    onChange={(e) =>
+                                      handleRangeChange(
+                                        entry.dayOfWeek,
+                                        idx,
+                                        'endTime',
+                                        e.target.value
+                                      )
+                                    }
+                                    className="rounded border border-charcoal/20 bg-white px-2.5 py-1 text-xs text-charcoal focus:border-indigo-500 focus:outline-none"
+                                  />
+                                  {entry.ranges.length > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveRange(entry.dayOfWeek, idx)}
+                                      className="ml-1 text-xs text-red-600 hover:text-red-700"
+                                    >
+                                      Remove
+                                    </button>
+                                  )}
+                                </div>
+                              ))}
+                              {dayError && (
+                                <p className="text-xs text-red-600">{dayError}</p>
+                              )}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
