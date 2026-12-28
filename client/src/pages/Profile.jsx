@@ -331,14 +331,14 @@ export default function Profile() {
 
               <div className="pt-4 border-t border-charcoal/10 space-y-4">
                 <div>
-                  <h2 className="text-lg font-semibold text-charcoal">Weekly Availability (IST)</h2>
+                  <h2 className="text-lg font-semibold text-charcoal">Teaching Schedule</h2>
                   <p className="text-xs text-charcoal/60">
-                    Set the days and hours students can book your sessions.
+                    Set your available days and time windows (IST) for student bookings.
                   </p>
                 </div>
 
                 <form onSubmit={handleSaveAvailability} className="space-y-3">
-                  <div className="space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {availability.map((entry) => {
                       const dayLabel =
                         WEEKDAYS.find((d) => d.dayOfWeek === entry.dayOfWeek)?.label ||
