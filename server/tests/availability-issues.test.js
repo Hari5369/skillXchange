@@ -193,4 +193,12 @@ describe('Issues #31, #26, #25, #23 — Availability, Slots & Discovery', () => 
     expect(profileRes.body.availability).toHaveLength(7);
     expect(profileRes.body.skills[0].availabilitySummary.hasAvailability).toBe(true);
   });
+
+  it('formatDateStrInTz formats dates across timezones and boundaries', () => {
+    const { formatDateStrInTz } = require('../src/utils/availability');
+    const boundaryUtc = new Date('2026-06-15T20:00:00.000Z'); // 01:30 IST on June 16, 16:00 EDT on June 15
+    expect(formatDateStrInTz(boundaryUtc, 'Asia/Kolkata')).toBe('2026-06-16');
+    expect(formatDateStrInTz(boundaryUtc, 'America/New_York')).toBe('2026-06-15');
+    expect(formatDateStrInTz(boundaryUtc, 'UTC')).toBe('2026-06-15');
+  });
 });
