@@ -11,6 +11,13 @@ const app = express();
 app.use(cors({ origin: env.clientOrigin }));
 app.use(express.json({ limit: '512kb' }));
 
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'SkillXchange API is running',
+  });
+});
+
 app.use(async (req, res, next) => {
   try {
     await connectDb();
