@@ -332,14 +332,77 @@ async function buildSlots(
   const dayOfWeek = getDayOfWeekForDateStr(dateStr, env.slotTimezone);
   const dayConfig = getDayAvailability(teacher?.availability, dayOfWeek);
 
-  return computeSlotsForDay({
-    dateStr,
-    dayConfig,
-    durationMinutes,
-    taken,
-    now: Date.now(),
-    timeZone: env.slotTimezone,
-  });
+  if (!dayConfig || !dayConfig.enabled || !Array.isArray(dayConfig.periods) || dayConfig.periods.length === 0) {
+    return [];
+  }
+
+  const now = Date.now();
+  const slots = [];
+  const seenStarts = new Set();
+
+  const durationMs = durationMinutes * 60 * 1000;
+  const slotIntervalMs = SLOT_INTERVAL_MINUTES * 60 * 1000;
+
+  for (const period of dayConfig.periods) {
+    const [startHour, startMinute] = period.startTime.split(':').map(Number);
+    const [endHour, endMinute] = period.endTime.split(':').map(Number);
+
+    const periodStart = zonedDateTimeToUtc(
+      dateStr,
+      startHour,
+      env.slotTimezone,
+      startMinute
+    );
+
+    const periodEnd = zonedDateTimeToUtc(
+      dateStr,
+      endHour,
+      env.slotTimezone,
+      endMinute
+    );
+
+    for (
+      let timestamp = periodStart.getTime();
+      timestamp + durationMs <= periodEnd.getTime();
+      timestamp += slotIntervalMs
+    ) {
+      if (seenStarts.has(timestamp)) continue;
+      seenStarts.add(timestamp);
+
+      const startAt = new Date(timestamp);
+      const endAt = new Date(timestamp + durationMs);
+
+      const available =
+        startAt.getTime() > now &&
+        !taken.some((session) => {
+          const existingStart = new Date(session.scheduledAt);
+          const safeDuration = getSafeDuration(
+            session.durationMinutes
+          );
+
+          const existingEnd = new Date(
+            existingStart.getTime() + safeDuration * 60 * 1000
+          );
+
+          return sessionsOverlap(
+            startAt,
+            endAt,
+            existingStart,
+            existingEnd
+          );
+        });
+
+      slots.push({
+        startAt: startAt.toISOString(),
+        endAt: endAt.toISOString(),
+        available,
+      });
+    }
+  }
+
+  slots.sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
+
+  return slots;
 }
 
 const createSession = asyncHandler(async (req, res) => {

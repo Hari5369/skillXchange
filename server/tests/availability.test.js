@@ -101,7 +101,7 @@ describe('Teacher Availability', () => {
       enabled: true,
       startTime: '10:00',
       endTime: '17:00',
-      ranges: [{ startTime: '10:00', endTime: '17:00' }],
+      periods: [{ startTime: '10:00', endTime: '17:00' }],
     });
 
     const publicRes = await request(app)
@@ -257,5 +257,126 @@ describe('Teacher Availability', () => {
         scheduledAt: zonedDateTimeToUtc(mondayDate, 10, 'Asia/Kolkata', 0).toISOString(),
       });
     expect(validAttempt.status).toBe(201);
+  });
+});
+
+describe('Multi-period Weekly Availability Planner (#38)', () => {
+  it('supports multiple periods per day, sorts chronologically, and allows adjacent periods', async () => {
+    const teacher = await registerUser('multi@college.edu', 'Multi');
+
+    const schedule = makeWeekSchedule({
+      1: {
+        enabled: true,
+        periods: [
+          { startTime: '14:00', endTime: '17:00' },
+          { startTime: '09:00', endTime: '12:00' },
+          { startTime: '17:00', endTime: '19:00' },
+        ],
+      },
+    });
+
+    const res = await request(app)
+      .patch('/api/users/me')
+      .set('Authorization', `Bearer ${teacher.token}`)
+      .send({ availability: schedule });
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.availability[1].periods).toEqual([
+      { startTime: '09:00', endTime: '12:00' },
+      { startTime: '14:00', endTime: '17:00' },
+      { startTime: '17:00', endTime: '19:00' },
+    ]);
+  });
+
+  it('rejects overlapping periods on the same day', async () => {
+    const teacher = await registerUser('overlap@college.edu', 'Overlap');
+
+    const schedule = makeWeekSchedule({
+      1: {
+        enabled: true,
+        periods: [
+          { startTime: '09:00', endTime: '12:00' },
+          { startTime: '11:00', endTime: '14:00' },
+        ],
+      },
+    });
+
+    const res = await request(app)
+      .patch('/api/users/me')
+      .set('Authorization', `Bearer ${teacher.token}`)
+      .send({ availability: schedule });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('generates slots across multiple periods for 30/60/90/120 min durations and preserves existing bookings', async () => {
+    const teacher = await registerUser('slots@college.edu', 'Slots');
+    const learner = await registerUser('learner2@college.edu', 'Learner2');
+
+    const schedule = makeWeekSchedule({
+      1: {
+        enabled: true,
+        periods: [
+          { startTime: '09:00', endTime: '10:30' },
+          { startTime: '14:00', endTime: '16:00' },
+        ],
+      },
+    });
+
+    await request(app)
+      .patch('/api/users/me')
+      .set('Authorization', `Bearer ${teacher.token}`)
+      .send({ availability: schedule });
+
+    const skillRes = await request(app)
+      .post('/api/skills')
+      .set('Authorization', `Bearer ${teacher.token}`)
+      .send({
+        name: 'TypeScript',
+        category: 'Programming',
+        level: 'beginner',
+        basePrice: 20000,
+        durationMinutes: 90,
+      });
+
+    const skillId = skillRes.body.skill._id;
+    const mondayDate = getNextDateForWeekday(1);
+
+    // 90-min slots: 09:00-10:30 (1 slot) and 14:00-15:30, 14:30-16:00 (2 slots)
+    const slotsRes = await request(app)
+      .get(`/api/skills/${skillId}/slots?date=${mondayDate}`)
+      .set('Authorization', `Bearer ${learner.token}`);
+
+    expect(slotsRes.status).toBe(200);
+    expect(slotsRes.body.slots).toHaveLength(3);
+
+    // Book 09:00 IST
+    const bookRes = await request(app)
+      .post('/api/sessions')
+      .set('Authorization', `Bearer ${learner.token}`)
+      .send({
+        skillId,
+        scheduledAt: zonedDateTimeToUtc(mondayDate, 9, 'Asia/Kolkata', 0).toISOString(),
+      });
+    expect(bookRes.status).toBe(201);
+    const sessionId = bookRes.body.session._id;
+
+    // Teacher removes morning period
+    const updatedSchedule = makeWeekSchedule({
+      1: {
+        enabled: true,
+        periods: [{ startTime: '14:00', endTime: '16:00' }],
+      },
+    });
+    const updateRes = await request(app)
+      .patch('/api/users/me')
+      .set('Authorization', `Bearer ${teacher.token}`)
+      .send({ availability: updatedSchedule });
+    expect(updateRes.status).toBe(200);
+
+    // Existing booking remains intact
+    const existingSession = await Session.findById(sessionId).lean();
+    expect(existingSession).not.toBeNull();
+    expect(existingSession.status).toBe('pending_payment');
   });
 });

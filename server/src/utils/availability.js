@@ -14,13 +14,17 @@ const WEEKDAY_MAP = {
   Sat: 6,
 };
 
+function getDefaultPeriods() {
+  return [{ startTime: DEFAULT_START_TIME, endTime: DEFAULT_END_TIME }];
+}
+
 function getDefaultAvailability() {
   return Array.from({ length: 7 }, (_, dayOfWeek) => ({
     dayOfWeek,
     enabled: true,
     startTime: DEFAULT_START_TIME,
     endTime: DEFAULT_END_TIME,
-    ranges: [{ startTime: DEFAULT_START_TIME, endTime: DEFAULT_END_TIME }],
+    periods: getDefaultPeriods(),
   }));
 }
 
@@ -32,65 +36,19 @@ function parseTimeToMinutes(timeStr) {
   return hours * 60 + minutes;
 }
 
-function extractEntryRanges(entry) {
-  if (Array.isArray(entry.ranges) && entry.ranges.length > 0) {
-    return entry.ranges;
+function extractRawPeriods(entry) {
+  if (Array.isArray(entry.periods)) {
+    return entry.periods;
   }
-  return [
-    {
-      startTime: entry.startTime ?? DEFAULT_START_TIME,
-      endTime: entry.endTime ?? DEFAULT_END_TIME,
-    },
-  ];
-}
-
-function validateAndNormalizeRanges(ranges, dayOfWeek, enabled) {
-  if (!Array.isArray(ranges) || ranges.length === 0) {
-    if (!enabled) {
-      return {
-        value: [{ startTime: DEFAULT_START_TIME, endTime: DEFAULT_END_TIME }],
-      };
-    }
-    return { error: `At least one time range is required for enabled day ${dayOfWeek}` };
+  if (entry.startTime !== undefined || entry.endTime !== undefined) {
+    return [
+      {
+        startTime: entry.startTime ?? DEFAULT_START_TIME,
+        endTime: entry.endTime ?? DEFAULT_END_TIME,
+      },
+    ];
   }
-
-  const parsed = [];
-  for (const r of ranges) {
-    if (!r || typeof r !== 'object') {
-      return { error: `Each time range for day ${dayOfWeek} must be an object` };
-    }
-    const startTime = r.startTime;
-    const endTime = r.endTime;
-    const startMinutes = parseTimeToMinutes(startTime);
-    const endMinutes = parseTimeToMinutes(endTime);
-
-    if (startMinutes === null || endMinutes === null) {
-      return { error: 'startTime and endTime must be in HH:MM (24-hour) format' };
-    }
-    if (enabled && startMinutes >= endMinutes) {
-      return { error: `startTime must be before endTime for day ${dayOfWeek}` };
-    }
-    if (!enabled && startMinutes > endMinutes) {
-      return { error: `startTime must be before endTime for day ${dayOfWeek}` };
-    }
-    parsed.push({ startTime, endTime, startMinutes, endMinutes });
-  }
-
-  parsed.sort((a, b) => a.startMinutes - b.startMinutes || a.endMinutes - b.endMinutes);
-
-  if (enabled) {
-    for (let i = 1; i < parsed.length; i += 1) {
-      if (parsed[i].startMinutes < parsed[i - 1].endMinutes) {
-        return {
-          error: `Availability ranges overlap on day ${dayOfWeek} (${parsed[i - 1].startTime}-${parsed[i - 1].endTime} and ${parsed[i].startTime}-${parsed[i].endTime})`,
-        };
-      }
-    }
-  }
-
-  return {
-    value: parsed.map(({ startTime, endTime }) => ({ startTime, endTime })),
-  };
+  return entry.enabled ? getDefaultPeriods() : [];
 }
 
 function validateAndNormalizeAvailability(availability) {
@@ -120,24 +78,90 @@ function validateAndNormalizeAvailability(availability) {
       return { error: 'enabled must be a boolean' };
     }
 
-    const rawRanges = extractEntryRanges(entry);
-    const rangeResult = validateAndNormalizeRanges(rawRanges, dayOfWeek, entry.enabled);
-    if (rangeResult.error) {
-      return { error: rangeResult.error };
+    const rawPeriods = extractRawPeriods(entry);
+    if (entry.enabled && rawPeriods.length === 0) {
+      return { error: `At least one time period is required for enabled day ${dayOfWeek}` };
     }
 
-    const ranges = rangeResult.value;
+    const parsedPeriods = [];
+    for (const p of rawPeriods) {
+      if (!p || typeof p !== 'object') {
+        return { error: 'Each time period must be an object' };
+      }
+      const startMinutes = parseTimeToMinutes(p.startTime);
+      const endMinutes = parseTimeToMinutes(p.endTime);
+
+      if (startMinutes === null || endMinutes === null) {
+        return { error: 'startTime and endTime must be in HH:MM (24-hour) format' };
+      }
+      if (startMinutes >= endMinutes) {
+        return { error: `startTime must be before endTime for day ${dayOfWeek}` };
+      }
+
+      parsedPeriods.push({
+        startTime: p.startTime,
+        endTime: p.endTime,
+        startMinutes,
+        endMinutes,
+      });
+    }
+
+    parsedPeriods.sort((a, b) => a.startMinutes - b.startMinutes || a.endMinutes - b.endMinutes);
+
+    for (let i = 1; i < parsedPeriods.length; i += 1) {
+      if (parsedPeriods[i].startMinutes < parsedPeriods[i - 1].endMinutes) {
+        return { error: `Overlapping time periods are not allowed for day ${dayOfWeek}` };
+      }
+    }
+
+    const periods = parsedPeriods.map(({ startTime, endTime }) => ({
+      startTime,
+      endTime,
+    }));
+
     normalized.push({
       dayOfWeek,
       enabled: entry.enabled,
-      startTime: ranges[0].startTime,
-      endTime: ranges[0].endTime,
-      ranges,
+      startTime: periods[0]?.startTime || DEFAULT_START_TIME,
+      endTime: periods[periods.length - 1]?.endTime || DEFAULT_END_TIME,
+      periods,
     });
   }
 
   normalized.sort((a, b) => a.dayOfWeek - b.dayOfWeek);
   return { value: normalized };
+}
+
+function normalizeStoredDay(entry, dayOfWeek) {
+  if (!entry) {
+    return {
+      dayOfWeek,
+      enabled: true,
+      startTime: DEFAULT_START_TIME,
+      endTime: DEFAULT_END_TIME,
+      periods: getDefaultPeriods(),
+    };
+  }
+
+  const periods =
+    Array.isArray(entry.periods) && entry.periods.length > 0
+      ? entry.periods.map((p) => ({ startTime: p.startTime, endTime: p.endTime }))
+      : entry.enabled
+        ? [
+            {
+              startTime: entry.startTime || DEFAULT_START_TIME,
+              endTime: entry.endTime || DEFAULT_END_TIME,
+            },
+          ]
+        : [];
+
+  return {
+    dayOfWeek,
+    enabled: Boolean(entry.enabled),
+    startTime: periods[0]?.startTime || entry.startTime || DEFAULT_START_TIME,
+    endTime: periods[periods.length - 1]?.endTime || entry.endTime || DEFAULT_END_TIME,
+    periods,
+  };
 }
 
 function getEffectiveAvailability(availability) {
@@ -148,41 +172,13 @@ function getEffectiveAvailability(availability) {
   const byDay = new Map();
   for (const entry of availability) {
     if (entry && Number.isInteger(entry.dayOfWeek) && entry.dayOfWeek >= 0 && entry.dayOfWeek <= 6) {
-      const rawRanges = extractEntryRanges(entry).filter(
-        (r) =>
-          r &&
-          parseTimeToMinutes(r.startTime) !== null &&
-          parseTimeToMinutes(r.endTime) !== null &&
-          parseTimeToMinutes(r.startTime) < parseTimeToMinutes(r.endTime)
-      );
-      const sortedRanges =
-        rawRanges.length > 0
-          ? [...rawRanges]
-              .map((r) => ({ startTime: r.startTime, endTime: r.endTime }))
-              .sort((a, b) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime))
-          : [{ startTime: entry.startTime || DEFAULT_START_TIME, endTime: entry.endTime || DEFAULT_END_TIME }];
-
-      byDay.set(entry.dayOfWeek, {
-        dayOfWeek: entry.dayOfWeek,
-        enabled: Boolean(entry.enabled),
-        startTime: sortedRanges[0].startTime,
-        endTime: sortedRanges[0].endTime,
-        ranges: sortedRanges,
-      });
+      byDay.set(entry.dayOfWeek, entry);
     }
   }
 
-  return Array.from({ length: 7 }, (_, dayOfWeek) => {
-    return (
-      byDay.get(dayOfWeek) || {
-        dayOfWeek,
-        enabled: true,
-        startTime: DEFAULT_START_TIME,
-        endTime: DEFAULT_END_TIME,
-        ranges: [{ startTime: DEFAULT_START_TIME, endTime: DEFAULT_END_TIME }],
-      }
-    );
-  });
+  return Array.from({ length: 7 }, (_, dayOfWeek) =>
+    normalizeStoredDay(byDay.get(dayOfWeek), dayOfWeek)
+  );
 }
 
 function getZonedDateInfo(date, timeZone = 'Asia/Kolkata') {
@@ -221,33 +217,19 @@ function isWithinAvailability(availability, startDate, endDate, timeZone = 'Asia
   const { dateStr, dayOfWeek } = getZonedDateInfo(startDate, timeZone);
   const dayConfig = getDayAvailability(availability, dayOfWeek);
 
-  if (!dayConfig || !dayConfig.enabled) {
+  if (!dayConfig || !dayConfig.enabled || !Array.isArray(dayConfig.periods)) {
     return false;
   }
 
-  const ranges = Array.isArray(dayConfig.ranges) && dayConfig.ranges.length > 0
-    ? dayConfig.ranges
-    : [{ startTime: dayConfig.startTime, endTime: dayConfig.endTime }];
-
-  return ranges.some((range) => {
-    const [startHour, startMinute] = range.startTime.split(':').map(Number);
-    const [endHour, endMinute] = range.endTime.split(':').map(Number);
+  return dayConfig.periods.some((period) => {
+    const [startHour, startMinute] = period.startTime.split(':').map(Number);
+    const [endHour, endMinute] = period.endTime.split(':').map(Number);
 
     const windowStart = zonedDateTimeToUtc(dateStr, startHour, timeZone, startMinute);
     const windowEnd = zonedDateTimeToUtc(dateStr, endHour, timeZone, endMinute);
 
     return startDate.getTime() >= windowStart.getTime() && endDate.getTime() <= windowEnd.getTime();
   });
-}
-
-function formatDateStrInTz(date, timeZone = 'Asia/Kolkata') {
-  return getZonedDateInfo(date, timeZone).dateStr;
-}
-
-function addDaysToDateStr(dateStr, offsetDays, timeZone = 'Asia/Kolkata') {
-  const [year, month, day] = dateStr.split('-').map(Number);
-  const base = new Date(Date.UTC(year, month - 1, day + offsetDays, 12, 0, 0));
-  return formatDateStrInTz(base, timeZone);
 }
 
 module.exports = {
