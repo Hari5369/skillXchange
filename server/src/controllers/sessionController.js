@@ -890,6 +890,7 @@ const rescheduleSession = asyncHandler(async (req, res) => {
     );
   }
 
+  const previousScheduledAt = session.scheduledAt;
   session.scheduledAt = startDate;
 
   try {
@@ -904,6 +905,23 @@ const rescheduleSession = asyncHandler(async (req, res) => {
     }
 
     throw err;
+  }
+
+  if (new Date(previousScheduledAt).getTime() !== startDate.getTime()) {
+    const fmt = new Intl.DateTimeFormat('en-IN', {
+      timeZone: env.slotTimezone,
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    const oldSchedule = fmt.format(new Date(previousScheduledAt));
+    const newSchedule = fmt.format(startDate);
+
+    await createNotification({
+      user: session.teacher,
+      type: 'session_rescheduled',
+      message: `Your session has been rescheduled! The previous schedule was ${oldSchedule}, and the new schedule is ${newSchedule}.`,
+      link: `/sessions/${session._id}`,
+    });
   }
 
   res.status(200).json({ session });

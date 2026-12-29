@@ -249,3 +249,83 @@ describe('In-app Notifications', () => {
     expect(afterList.body.unreadCount).toBe(24);
   });
 });
+
+describe('Reschedule Notifications (#45)', () => {
+  it('notifies the teacher on date change, time change, and both, and skips learner / failed / no-op reschedules', async () => {
+    const teacher = await registerUser('teacher-r@college.edu', 'Teacher');
+    const learner = await registerUser('learner-r@college.edu', 'Learner');
+
+    const skill = await Skill.create({
+      owner: teacher.user.id,
+      name: 'Node.js',
+      category: 'Programming',
+      level: 'beginner',
+      basePrice: 15000,
+    });
+
+    const initialDate = zonedDateTimeToUtc(getFutureDateStr(2), 10, 'Asia/Kolkata');
+    const session = await Session.create({
+      teacher: teacher.user.id,
+      learner: learner.user.id,
+      skill: skill._id,
+      scheduledAt: initialDate,
+      durationMinutes: 60,
+      status: 'confirmed',
+      basePrice: 15000,
+    });
+
+    // 1. Failed reschedule (teacher cannot reschedule) -> no notification
+    const failRes = await request(app)
+      .post(`/api/sessions/${session._id}/reschedule`)
+      .set('Authorization', `Bearer ${teacher.token}`)
+      .send({ scheduledAt: zonedDateTimeToUtc(getFutureDateStr(3), 10, 'Asia/Kolkata').toISOString() });
+    expect(failRes.status).toBe(403);
+    expect(await Notification.countDocuments({ type: 'session_rescheduled' })).toBe(0);
+
+    // 2. No-op reschedule (same timestamp) -> no notification
+    const noopRes = await request(app)
+      .post(`/api/sessions/${session._id}/reschedule`)
+      .set('Authorization', `Bearer ${learner.token}`)
+      .send({ scheduledAt: initialDate.toISOString() });
+    expect(noopRes.status).toBe(200);
+    expect(await Notification.countDocuments({ type: 'session_rescheduled' })).toBe(0);
+
+    // 3. Date-only change -> notifies teacher, not learner
+    const dateChanged = zonedDateTimeToUtc(getFutureDateStr(3), 10, 'Asia/Kolkata');
+    const resDate = await request(app)
+      .post(`/api/sessions/${session._id}/reschedule`)
+      .set('Authorization', `Bearer ${learner.token}`)
+      .send({ scheduledAt: dateChanged.toISOString() });
+    expect(resDate.status).toBe(200);
+
+    // 4. Time-only change -> notifies teacher
+    const timeChanged = zonedDateTimeToUtc(getFutureDateStr(3), 14, 'Asia/Kolkata');
+    const resTime = await request(app)
+      .post(`/api/sessions/${session._id}/reschedule`)
+      .set('Authorization', `Bearer ${learner.token}`)
+      .send({ scheduledAt: timeChanged.toISOString() });
+    expect(resTime.status).toBe(200);
+
+    // 5. Both date and time change -> notifies teacher
+    const bothChanged = zonedDateTimeToUtc(getFutureDateStr(4), 16, 'Asia/Kolkata');
+    const resBoth = await request(app)
+      .post(`/api/sessions/${session._id}/reschedule`)
+      .set('Authorization', `Bearer ${learner.token}`)
+      .send({ scheduledAt: bothChanged.toISOString() });
+    expect(resBoth.status).toBe(200);
+
+    const teacherNotifs = await Notification.find({
+      user: teacher.user.id,
+      type: 'session_rescheduled',
+    }).lean();
+    expect(teacherNotifs).toHaveLength(3);
+    expect(teacherNotifs[0].message).toContain('Your session has been rescheduled!');
+    expect(teacherNotifs[0].link).toBe(`/sessions/${session._id}`);
+
+    const learnerNotifs = await Notification.find({
+      user: learner.user.id,
+      type: 'session_rescheduled',
+    }).lean();
+    expect(learnerNotifs).toHaveLength(0);
+  });
+});

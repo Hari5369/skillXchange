@@ -4,6 +4,7 @@ const NOTIFICATION_TYPES = [
   'session_booked',
   'payment_confirmed',
   'session_cancelled',
+  'session_rescheduled',
   'rating_received',
 ];
 
