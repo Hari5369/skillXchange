@@ -495,4 +495,8 @@ The following pull requests from the `Hari5369` fork have been merged into the u
 
 ### Current development notes
 
-- The application is still under active development; the roadmap below remains a guide for remaining polish and enhancements rather than a claim that every item 
+- The application is still under active development; the roadmap below remains a guide for remaining polish and enhancements rather than a claim that every item is complete.
+- Razorpay integration is for **test mode only**. No real-money transactions or live payouts are enabled.
+- New changes are developed in focused branches, validated, and submitted through pull requests for review.
+
+This README describes the current implementation direction and is updated as major milestones are merged.
