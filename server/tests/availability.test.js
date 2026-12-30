@@ -318,7 +318,7 @@ describe('Multi-period Weekly Availability Planner (#38)', () => {
         enabled: true,
         periods: [
           { startTime: '09:00', endTime: '10:30' },
-          { startTime: '14:00', endTime: '16:00' },
+          { startTime: '14:00', endTime: '16:30' },
         ],
       },
     });

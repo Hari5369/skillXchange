@@ -7,6 +7,7 @@ import Spinner from '../components/common/Spinner';
 import PayButton from '../components/payments/PayButton';
 import RatingForm from '../components/ratings/RatingForm';
 import SlotPicker from '../components/sessions/SlotPicker';
+import VideoCallRoom from '../components/sessions/VideoCallRoom';
 import api from '../api/axios';
 import useAuth from '../hooks/useAuth';
 import { formatDateTime, formatDuration } from '../utils/format';
@@ -30,11 +31,18 @@ export default function SessionDetail() {
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [rescheduling, setRescheduling] = useState(false);
   const [rescheduleMessage, setRescheduleMessage] = useState('');
+  const [videoStatus, setVideoStatus] = useState(null);
 
   const loadSession = async () => {
     try {
       const res = await api.get(`/sessions/${id}`);
       setData(res.data);
+      try {
+        const vs = await api.get(`/sessions/${id}/video/status`);
+        setVideoStatus(vs.data);
+      } catch {
+        setVideoStatus(null);
+      }
     } catch (err) {
       setError(err.response?.data?.error?.message || 'Session not found');
     } finally {
@@ -45,6 +53,23 @@ export default function SessionDetail() {
   useEffect(() => {
     loadSession();
   }, [id]);
+
+  useEffect(() => {
+    if (data?.session?.status !== 'confirmed') return undefined;
+    let active = true;
+    const timer = setInterval(async () => {
+      try {
+        const vs = await api.get(`/sessions/${id}/video/status`);
+        if (active) setVideoStatus(vs.data);
+      } catch {
+        // ignore transient polling errors
+      }
+    }, 15000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [id, data?.session?.status]);
 
   useEffect(() => {
     if (!reschedulingOpen || !data?.session) return;
@@ -182,6 +207,12 @@ export default function SessionDetail() {
         {rescheduleMessage && (
           <p className="text-sm font-semibold text-accent">{rescheduleMessage}</p>
         )}
+
+        <VideoCallRoom
+          sessionId={session._id}
+          canJoin={Boolean(videoStatus?.canJoin)}
+          endsAt={videoStatus?.endsAt}
+        />
 
         {session.status === 'pending_payment' && !isTeacher && (
           <PayButton
