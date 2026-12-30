@@ -22,6 +22,10 @@ const {
 } = require('../utils/availability');
 const { refundForCancellation } = require('../services/refundService');
 const { createNotification } = require('../services/notificationService');
+const {
+  closeVideoRoom,
+  invalidateVideoRoomOnReschedule,
+} = require('../services/videoLifecycleService');
 const razorpayClient = require('../services/razorpayClient');
 
 const ACTIVE_HOLD_STATUSES = ['pending_payment', 'confirmed'];
@@ -392,13 +396,16 @@ async function buildSlots(
       });
 
       const available = !isPast && !isBooked;
+      let status = 'available';
+      if (isPast) status = 'past';
+      else if (isBooked) status = 'booked';
 
       slots.push({
         startAt: startAt.toISOString(),
         endAt: endAt.toISOString(),
         available,
-        isPast,
-        isBooked,
+        booked: isBooked,
+        status,
       });
     }
   }
@@ -716,6 +723,12 @@ const cancelSession = asyncHandler(async (req, res) => {
 
   await session.save();
 
+  try {
+    await closeVideoRoom(session._id);
+  } catch (err) {
+    console.error('Failed to close video room on cancellation:', err.message);
+  }
+
   await createNotification({
     user: isTeacher ? session.learner : session.teacher,
     type: 'session_cancelled',
@@ -804,6 +817,12 @@ const markAttendance = asyncHandler(async (req, res) => {
   session.status = 'completed';
 
   await session.save();
+
+  try {
+    await closeVideoRoom(session._id);
+  } catch (err) {
+    console.error('Failed to close video room on cancellation:', err.message);
+  }
 
   await User.findByIdAndUpdate(session.teacher, {
     $inc: { sessionsTaught: 1 },
@@ -895,6 +914,12 @@ const rescheduleSession = asyncHandler(async (req, res) => {
 
   try {
     await session.save();
+
+  try {
+    await closeVideoRoom(session._id);
+  } catch (err) {
+    console.error('Failed to close video room on cancellation:', err.message);
+  }
   } catch (err) {
     if (err.code === 11000) {
       throw new ApiError(
@@ -908,6 +933,11 @@ const rescheduleSession = asyncHandler(async (req, res) => {
   }
 
   if (new Date(previousScheduledAt).getTime() !== startDate.getTime()) {
+    try {
+      await invalidateVideoRoomOnReschedule(session._id);
+    } catch (err) {
+      console.error('Failed to invalidate video room on reschedule:', err.message);
+    }
     const fmt = new Intl.DateTimeFormat('en-IN', {
       timeZone: env.slotTimezone,
       dateStyle: 'medium',

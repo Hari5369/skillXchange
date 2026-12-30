@@ -6,6 +6,7 @@ const Skill = require('../src/models/Skill');
 
 beforeAll(async () => {
   await startTestDb();
+  await Skill.init();
 });
 
 afterAll(async () => {
