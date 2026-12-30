@@ -214,6 +214,14 @@ export default function SessionDetail() {
           endsAt={videoStatus?.endsAt}
         />
 
+        {session.status === 'confirmed' && (
+          <div>
+            <Button variant="outline" to={`/trial-call?sessionId=${session._id}`}>
+              Open trial video call (payment verified)
+            </Button>
+          </div>
+        )}
+
         {session.status === 'pending_payment' && !isTeacher && (
           <PayButton
             sessionId={session._id}
