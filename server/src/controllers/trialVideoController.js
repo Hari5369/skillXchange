@@ -20,7 +20,7 @@ async function findAuthorizedPaidSession(userId, sessionId) {
       throw new ApiError(404, 'NOT_FOUND', 'Session not found');
     }
 
-    const session = await Session.findById(sessionId).populate('skill', 'title').lean();
+    const session = await Session.findById(sessionId).populate('skill', 'name').lean();
     if (!session) {
       throw new ApiError(404, 'NOT_FOUND', 'Session not found');
     }
@@ -61,7 +61,7 @@ async function findAuthorizedPaidSession(userId, sessionId) {
     $or: [{ teacher: userId }, { learner: userId }],
     status: 'confirmed',
   })
-    .populate('skill', 'title')
+    .populate('skill', 'name')
     .sort({ updatedAt: -1 })
     .lean();
 
@@ -112,7 +112,7 @@ const getTrialVideoStatus = asyncHandler(async (req, res) => {
   res.status(200).json({
     allowed: true,
     sessionId: result.session._id,
-    skillTitle: result.session.skill?.title || 'Booked session',
+    skillTitle: result.session.skill?.name || 'Booked session',
     paymentStatus: result.payment.status,
     roomCode: result.session._id.toString(),
   });
@@ -130,7 +130,19 @@ const joinTrialVideo = asyncHandler(async (req, res) => {
     );
   }
 
-  const { url } = getLiveKitConfig();
+  let url;
+  try {
+    ({ url } = getLiveKitConfig());
+  } catch (err) {
+    if (err.code === 'LIVEKIT_CONFIG_ERROR') {
+      throw new ApiError(
+        503,
+        'LIVEKIT_CONFIG_ERROR',
+        'LiveKit is not configured on the server yet. Set LIVEKIT_URL, LIVEKIT_API_KEY, and LIVEKIT_API_SECRET.'
+      );
+    }
+    throw err;
+  }
   const roomCode = result.session._id.toString();
   const roomName = `trial_${roomCode}`;
 

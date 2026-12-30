@@ -124,9 +124,9 @@ export default function Dashboard() {
             to="/trial-call"
             className="rounded-card border border-charcoal/15 bg-offwhite p-5 hover:border-charcoal/35"
           >
-            <h2 className="text-base font-semibold text-charcoal">Trial Video Call</h2>
+            <h2 className="text-base font-semibold text-charcoal">Video Call Room</h2>
             <p className="mt-1 text-sm text-charcoal/70">
-              Available anytime to test your camera, mic, and LiveKit call.
+              Join your paid session with HD video, audio, and screen sharing.
             </p>
           </Link>
         </div>
