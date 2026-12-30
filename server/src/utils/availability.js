@@ -40,6 +40,9 @@ function extractRawPeriods(entry) {
   if (Array.isArray(entry.periods)) {
     return entry.periods;
   }
+  if (Array.isArray(entry.ranges)) {
+    return entry.ranges;
+  }
   if (entry.startTime !== undefined || entry.endTime !== undefined) {
     return [
       {
@@ -125,6 +128,7 @@ function validateAndNormalizeAvailability(availability) {
       startTime: periods[0]?.startTime || DEFAULT_START_TIME,
       endTime: periods[periods.length - 1]?.endTime || DEFAULT_END_TIME,
       periods,
+      ranges: periods,
     });
   }
 
@@ -146,14 +150,16 @@ function normalizeStoredDay(entry, dayOfWeek) {
   const periods =
     Array.isArray(entry.periods) && entry.periods.length > 0
       ? entry.periods.map((p) => ({ startTime: p.startTime, endTime: p.endTime }))
-      : entry.enabled
-        ? [
-            {
-              startTime: entry.startTime || DEFAULT_START_TIME,
-              endTime: entry.endTime || DEFAULT_END_TIME,
-            },
-          ]
-        : [];
+      : Array.isArray(entry.ranges) && entry.ranges.length > 0
+        ? entry.ranges.map((p) => ({ startTime: p.startTime, endTime: p.endTime }))
+        : entry.enabled
+          ? [
+              {
+                startTime: entry.startTime || DEFAULT_START_TIME,
+                endTime: entry.endTime || DEFAULT_END_TIME,
+              },
+            ]
+          : [];
 
   return {
     dayOfWeek,
@@ -161,6 +167,7 @@ function normalizeStoredDay(entry, dayOfWeek) {
     startTime: periods[0]?.startTime || entry.startTime || DEFAULT_START_TIME,
     endTime: periods[periods.length - 1]?.endTime || entry.endTime || DEFAULT_END_TIME,
     periods,
+    ranges: periods,
   };
 }
 
@@ -240,6 +247,16 @@ function isWithinAvailability(availability, startDate, endDate, timeZone = 'Asia
 
     return startDate.getTime() >= windowStart.getTime() && endDate.getTime() <= windowEnd.getTime();
   });
+}
+
+function formatDateStrInTz(date, timeZone = 'Asia/Kolkata') {
+  return getZonedDateInfo(new Date(date), timeZone).dateStr;
+}
+
+function addDaysToDateStr(dateStr, days, timeZone = 'Asia/Kolkata') {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const shifted = new Date(Date.UTC(year, month - 1, day + days, 12, 0, 0));
+  return formatDateStrInTz(shifted, timeZone);
 }
 
 module.exports = {
