@@ -1,3 +1,5 @@
+import { getSlotStatus } from './slotStatus';
+
 function formatISTDate(date) {
   const parts = new Intl.DateTimeFormat('en-IN', {
     timeZone: 'Asia/Kolkata',
@@ -98,11 +100,15 @@ export default function SlotPicker({
         ) : (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {slots.map((slot) => {
-              const status =
-                slot.status ||
-                (slot.available ? 'available' : slot.booked ? 'booked' : 'past');
+              const status = getSlotStatus(slot);
               const isSelected = selectedSlot?.startAt === slot.startAt;
-              const isAvailable = status === 'available' && slot.available;
+              const isAvailable =
+                status === 'available' &&
+                slot.available === true &&
+                slot.isPast !== true &&
+                slot.past !== true &&
+                slot.isBooked !== true &&
+                slot.booked !== true;
 
               let stateClasses =
                 'border-charcoal/20 bg-offwhite text-charcoal hover:border-charcoal/45';
@@ -116,11 +122,14 @@ export default function SlotPicker({
                   'cursor-not-allowed border-rose-200 bg-rose-50/70 text-rose-700/70';
                 subLabel = 'Booked';
                 title = 'This time slot is already booked';
-              } else if (status === 'outside_availability') {
+              } else if (status === 'outside_availability' || status === 'unavailable') {
                 stateClasses =
                   'cursor-not-allowed border-charcoal/10 bg-charcoal/5 text-charcoal/40';
                 subLabel = 'Unavailable';
-                title = 'Outside mentor availability';
+                title =
+                  status === 'outside_availability'
+                    ? 'Outside mentor availability'
+                    : 'This time slot is unavailable';
               } else if (!isAvailable) {
                 stateClasses =
                   'cursor-not-allowed border-charcoal/10 bg-charcoal/5 text-charcoal/40';
