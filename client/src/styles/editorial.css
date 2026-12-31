@@ -369,7 +369,9 @@ main h2{font-family:var(--ff-display);font-weight:800;letter-spacing:-.04em}
   .header-search__mobile.bell{display:grid}
 }
 @media (max-width:768px){
-  .loginlink{display:none}
+  .site__cta{gap:8px}
+  .site__cta .loginlink{font-size:10px;letter-spacing:.1em}
+  .site__cta .pill--sm{height:34px;padding:0 14px;font-size:9.5px;letter-spacing:.1em}
 }
 
 /* ---------- header: wordmark left, search centre, actions right ---------- */

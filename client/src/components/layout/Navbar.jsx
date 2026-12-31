@@ -181,35 +181,27 @@ export default function Navbar() {
             </>
           )}
 
-          <button
-            type="button"
-            className="burger"
-            aria-label="Menu"
-            onClick={() => setMobileOpen((v) => !v)}
-          >
-            <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-              <path d="M0 1h16M0 6h16M0 11h16" />
-            </svg>
-          </button>
+          {user && (
+            <button
+              type="button"
+              className="burger"
+              aria-label="Menu"
+              onClick={() => setMobileOpen((v) => !v)}
+            >
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <path d="M0 1h16M0 6h16M0 11h16" />
+              </svg>
+            </button>
+          )}
         </div>
       </div>
 
-      {mobileOpen && (
+      {mobileOpen && user && (
         <div className="burger__panel">
           <Link to="/search" onClick={() => setMobileOpen(false)}>find a skill</Link>
-          {!user && <Link to="/#how" onClick={() => setMobileOpen(false)}>how it works</Link>}
-          {user ? (
-            <>
-              <Link to="/dashboard" onClick={() => setMobileOpen(false)}>dashboard</Link>
-              <Link to="/sessions" onClick={() => setMobileOpen(false)}>sessions</Link>
-              <button type="button" onClick={handleLogout}>log out</button>
-            </>
-          ) : (
-            <>
-              <Link to="/login" onClick={() => setMobileOpen(false)}>log in</Link>
-              <Link to="/register" onClick={() => setMobileOpen(false)}>sign up</Link>
-            </>
-          )}
+          <Link to="/dashboard" onClick={() => setMobileOpen(false)}>dashboard</Link>
+          <Link to="/sessions" onClick={() => setMobileOpen(false)}>sessions</Link>
+          <button type="button" onClick={handleLogout}>log out</button>
         </div>
       )}
     </header>
