@@ -156,8 +156,8 @@ export default function HeaderSearch() {
           onFocus={() => {
             if (term.trim()) setOpen(true);
           }}
-          placeholder="Search mentors by skill"
-          aria-label="Search mentors by skill"
+          placeholder="Search skills or mentors"
+          aria-label="Search skills or mentors"
           className="header-search__input"
         />
         {dropdown}
@@ -166,7 +166,7 @@ export default function HeaderSearch() {
       <button
         type="button"
         onClick={() => setMobileOpen((prev) => !prev)}
-        aria-label="Search mentors by skill"
+        aria-label="Search skills or mentors"
         aria-expanded={mobileOpen}
         className="header-search__mobile bell"
       >
@@ -194,8 +194,8 @@ export default function HeaderSearch() {
               type="search"
               value={term}
               onChange={(event) => setTerm(event.target.value)}
-              placeholder="Search mentors by skill"
-              aria-label="Search mentors by skill"
+              placeholder="Search skills or mentors"
+              aria-label="Search skills or mentors"
               className="header-search__input"
             />
             {dropdown}

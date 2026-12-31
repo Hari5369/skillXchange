@@ -3,12 +3,38 @@ import { Link, useNavigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import Avatar from '../common/Avatar';
 
+const panelStyle = {
+  position: 'absolute',
+  right: 0,
+  zIndex: 60,
+  marginTop: 10,
+  width: 220,
+  overflow: 'hidden',
+  background: 'var(--card)',
+  border: '1px solid var(--line-2)',
+  borderRadius: 16,
+  boxShadow: '0 30px 60px -46px rgba(42,18,38,.6)',
+  color: 'var(--ink)',
+};
+
+const rowStyle = {
+  display: 'block',
+  width: '100%',
+  padding: '10px 16px',
+  textAlign: 'left',
+  fontFamily: 'var(--ff-mono)',
+  fontWeight: 700,
+  fontSize: 11,
+  letterSpacing: '.14em',
+  textTransform: 'uppercase',
+  color: 'var(--muted)',
+};
+
 export default function ProfileMenu() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const wrapRef = useRef(null);
   const buttonRef = useRef(null);
-  const menuRef = useRef(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -34,19 +60,16 @@ export default function ProfileMenu() {
     };
   }, [open]);
 
-  useEffect(() => {
-    if (open) menuRef.current?.focus();
-  }, [open]);
-
   if (!user) return null;
 
   const items = [
-    { to: '/profile', label: 'View profile' },
-    { to: '/sessions', label: 'My sessions' },
-    { to: '/dashboard', label: 'Dashboard' },
+    { to: '/profile', label: 'view profile' },
+    { to: '/sessions', label: 'my sessions' },
+    { to: '/dashboard', label: 'dashboard' },
+    { to: '/#how', label: 'how it works' },
   ];
   if (user.role === 'admin') {
-    items.push({ to: '/admin', label: 'Admin panel' });
+    items.push({ to: '/admin', label: 'admin panel' });
   }
 
   const handleLogout = async () => {
@@ -56,7 +79,7 @@ export default function ProfileMenu() {
   };
 
   return (
-    <div className="relative" ref={wrapRef}>
+    <div style={{ position: 'relative' }} ref={wrapRef}>
       <button
         ref={buttonRef}
         type="button"
@@ -64,47 +87,34 @@ export default function ProfileMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className="flex items-center rounded-full"
+        style={{ display: 'flex', alignItems: 'center', borderRadius: 999 }}
       >
         <Avatar src={user.avatar} name={user.name} size="sm" />
       </button>
 
       {open && (
-        <div
-          ref={menuRef}
-          role="menu"
-          tabIndex={-1}
-          aria-label="Account"
-          className="panel" style={{ width: 210 }}
-        >
-          <div className="panel__head" style={{ display: "block" }}>
-            <p className="truncate" style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-.02em" }}>{user.name}</p>
-            <p className="mono truncate" style={{ marginTop: 4, fontSize: 9 }}>{user.email}</p>
+        <div ref={wrapRef} role="menu" aria-label="Account" style={panelStyle}>
+          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--line)' }}>
+            <p style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-.02em' }}>{user.name}</p>
+            <p style={{ marginTop: 4, fontFamily: 'var(--ff-mono)', fontSize: 9, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--muted)' }}>
+              {user.email}
+            </p>
           </div>
 
-          <ul style={{ padding: "6px 0" }}>
+          <div style={{ padding: '6px 0' }}>
             {items.map((item) => (
-              <li key={item.to}>
-                <Link
-                  to={item.to}
-                  role="menuitem"
-                  onClick={() => setOpen(false)}
-                  className="mono block hover:text-accent" style={{ padding: "10px 16px" }}
-                >
-                  {item.label}
-                </Link>
-              </li>
+              <Link
+                key={item.to}
+                to={item.to}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                style={rowStyle}
+              >
+                {item.label}
+              </Link>
             ))}
-          </ul>
-
-          <div style={{ borderTop: "1px solid var(--line)" }}>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleLogout}
-              className="mono block w-full text-left hover:text-accent" style={{ padding: "10px 16px" }}
-            >
-              Logout
+            <button type="button" role="menuitem" onClick={handleLogout} style={{ ...rowStyle, borderTop: '1px solid var(--line)' }}>
+              log out
             </button>
           </div>
         </div>

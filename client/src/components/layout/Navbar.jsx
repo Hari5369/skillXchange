@@ -97,16 +97,11 @@ export default function Navbar() {
   return (
     <header className="site">
       <div className="site__in">
-        <nav className="nav">
-          <Link to="/search">find a skill</Link>
-          <Link to="/#how">how it works</Link>
-          <Link to="/profile">for teachers</Link>
-        </nav>
-
         <Link to="/" className="wordmark">skillxchange</Link>
 
+        <HeaderSearch />
+
         <div className="site__cta">
-          <HeaderSearch />
 
           {user ? (
             <>
@@ -202,8 +197,7 @@ export default function Navbar() {
       {mobileOpen && (
         <div className="burger__panel">
           <Link to="/search" onClick={() => setMobileOpen(false)}>find a skill</Link>
-          <Link to="/#how" onClick={() => setMobileOpen(false)}>how it works</Link>
-          <Link to="/profile" onClick={() => setMobileOpen(false)}>for teachers</Link>
+          {!user && <Link to="/#how" onClick={() => setMobileOpen(false)}>how it works</Link>}
           {user ? (
             <>
               <Link to="/dashboard" onClick={() => setMobileOpen(false)}>dashboard</Link>
