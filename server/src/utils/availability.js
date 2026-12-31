@@ -232,6 +232,16 @@ function isWithinAvailability(availability, startDate, endDate, timeZone = 'Asia
   });
 }
 
+function formatDateStrInTz(date, timeZone = 'Asia/Kolkata') {
+  return getZonedDateInfo(new Date(date), timeZone).dateStr;
+}
+
+function addDaysToDateStr(dateStr, days, timeZone = 'Asia/Kolkata') {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const shifted = new Date(Date.UTC(year, month - 1, day + days, 12, 0, 0));
+  return formatDateStrInTz(shifted, timeZone);
+}
+
 module.exports = {
   DEFAULT_START_TIME,
   DEFAULT_END_TIME,

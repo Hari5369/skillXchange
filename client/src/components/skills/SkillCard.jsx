@@ -3,7 +3,7 @@ import Badge from '../common/Badge';
 import Button from '../common/Button';
 import { formatDuration } from '../../utils/format';
 
-export default function SkillCard({ skill, teacher, price, to, onEdit, onDeactivate }) {
+export default function SkillCard({ skill, teacher, price, to, bookTo, onEdit, onDeactivate }) {
   const basePaise = price?.basePrice ?? skill.basePrice ?? 0;
   const effectivePaise = price?.effectivePrice ?? basePaise;
   const isNewTeacher = Boolean(price?.isNewTeacher);
@@ -20,9 +20,9 @@ export default function SkillCard({ skill, teacher, price, to, onEdit, onDeactiv
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          {to ? (
+          {bookTo || to ? (
             <h3 className="text-base font-semibold text-charcoal">
-              <Link to={to} className="hover:underline">
+              <Link to={bookTo || to} className="hover:underline">
                 {skill.name}
               </Link>
             </h3>
@@ -72,11 +72,16 @@ export default function SkillCard({ skill, teacher, price, to, onEdit, onDeactiv
           <span className="text-xs text-charcoal/70">· {formatDuration(skill.durationMinutes)}</span>
         </div>
 
-        {(to || onEdit || onDeactivate) && (
+        {(to || bookTo || onEdit || onDeactivate) && (
           <div className="flex items-center gap-2">
             {to && (
               <Button variant="outline" to={to}>
                 View profile
+              </Button>
+            )}
+            {bookTo && (
+              <Button to={bookTo}>
+                Book session
               </Button>
             )}
             {onEdit && (
