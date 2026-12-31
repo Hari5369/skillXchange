@@ -7,7 +7,7 @@ const env = require('../config/env');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const razorpayClient = require('../services/razorpayClient');
-const { bestActiveDiscount, activeSubscriptionForUser } = require('../services/pricingService');
+const { bestActiveDiscount } = require('../services/pricingService');
 const { splitPayment } = require('../services/commissionService');
 const { loadSettings } = require('../config/settings');
 const { createNotification } = require('../services/notificationService');
@@ -37,11 +37,6 @@ const createOrder = asyncHandler(async (req, res) => {
   }
 
   const afterBoost = Math.max(0, session.basePrice - (session.boostApplied || 0));
-  const [subscription, settings] = await Promise.all([
-    activeSubscriptionForUser(req.user._id),
-    loadSettings(),
-  ]);
-  const passPercent = subscription ? (settings.subscriptionDiscountPercent ?? 10) : 0;
 
   let ratingDiscount = null;
   if (session.appliedDiscountId) {
@@ -57,17 +52,8 @@ const createOrder = asyncHandler(async (req, res) => {
   }
   const ratingPercent = ratingDiscount ? ratingDiscount.percent : 0;
 
-  // Never stack: apply ONLY the higher discount between active pass and rating discount.
-  let discountAmount = 0;
-  if (passPercent >= ratingPercent && passPercent > 0) {
-    discountAmount = Math.round((afterBoost * passPercent) / 100);
-    session.appliedDiscountId = null;
-  } else if (ratingPercent > 0) {
-    discountAmount = Math.round((afterBoost * ratingPercent) / 100);
-    session.appliedDiscountId = ratingDiscount._id;
-  } else {
-    session.appliedDiscountId = null;
-  }
+  const discountAmount = ratingPercent > 0 ? Math.round((afterBoost * ratingPercent) / 100) : 0;
+  session.appliedDiscountId = ratingPercent > 0 ? ratingDiscount._id : null;
   session.discountApplied = discountAmount || null;
   await session.save();
   const amount = Math.max(0, afterBoost - discountAmount);

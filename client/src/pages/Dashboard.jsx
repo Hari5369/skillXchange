@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageShell from '../components/layout/PageShell';
-import MyPassCard from '../components/payments/MyPassCard';
 import SessionCard from '../components/sessions/SessionCard';
 import useAuth from '../hooks/useAuth';
 import api from '../api/axios';
@@ -60,8 +59,6 @@ export default function Dashboard() {
             )}
           </div>
         </div>
-
-        {user?.role === 'student' && <MyPassCard />}
 
         {earnings && (
           <div className="rounded-card border border-charcoal/15 bg-offwhite p-5">
