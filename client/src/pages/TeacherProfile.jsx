@@ -38,67 +38,67 @@ export default function TeacherProfile() {
   return (
     <PageShell>
       {loading ? (
-        <div className="flex justify-center py-12">
+        <div className="flex justify-center py-16">
           <Spinner />
         </div>
       ) : error ? (
-        <p className="text-sm font-semibold text-charcoal">{error}</p>
+        <p className="mono" style={{ padding: '48px 0', color: 'var(--accent)' }}>{error}</p>
       ) : (
-        <div className="space-y-8">
-          <section className="rounded-card bg-charcoal px-6 py-8 text-offwhite">
-            <div className="flex flex-wrap items-center gap-4">
-              <Avatar src={data.user.avatar} name={data.user.name} size="lg" />
-              <div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="text-2xl font-semibold">{data.user.name}</h1>
-                  {data.priceSummary?.isNewTeacher && <Badge variant="accent">New teacher</Badge>}
-                </div>
-                {(data.user.username || data.user.studyYear) && (
-                  <p className="mt-1 text-sm text-offwhite/70">
+        <div className="page">
+          <span className="crumb">tutors / <b>{data.user.name}</b></span>
+
+          <div className="tp">
+            <div>
+              <div className="who" style={{ marginTop: 22 }}>
+                <Avatar src={data.user.avatar} name={data.user.name} size="lg" />
+                <div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h1>{data.user.name}</h1>
+                    {data.priceSummary?.isNewTeacher && <Badge variant="accent">new teacher</Badge>}
+                  </div>
+                  <div className="who__meta">
                     {data.user.username ? `@${data.user.username}` : ''}
                     {data.user.username && data.user.studyYear ? ' · ' : ''}
                     {data.user.studyYear ? `Year ${data.user.studyYear} student` : ''}
-                  </p>
-                )}
-                <p className="mt-2 text-sm text-offwhite/80">
-                  Rating: {data.user.ratingAvg ? data.user.ratingAvg.toFixed(1) : 'No ratings yet'} (
-                  {data.user.ratingCount} reviews)
-                </p>
+                  </div>
+                  <div className="who__meta">
+                    <b>
+                      {data.user.ratingAvg ? data.user.ratingAvg.toFixed(1) : 'no ratings yet'}
+                    </b>
+                    {' · '}
+                    {data.user.ratingCount} review{data.user.ratingCount === 1 ? '' : 's'}
+                  </div>
+                </div>
+              </div>
+
+              {data.user.bio && <p className="bio">{data.user.bio}</p>}
+
+              <div style={{ marginTop: 36 }}>
+                <span className="eyebrow">skills offered</span>
+                {data.skills.map((item) => (
+                  <SkillCard
+                    key={item.skill._id}
+                    skill={item.skill}
+                    teacher={data.user}
+                    price={item.price}
+                    bookTo={`/book/${item.skill._id}`}
+                  />
+                ))}
+              </div>
+
+              <div style={{ marginTop: 36 }}>
+                <span className="eyebrow">ratings</span>
+                <div style={{ marginTop: 14 }}>
+                  <RatingList
+                    items={ratings.items}
+                    ratingAvg={ratings.ratingAvg}
+                    ratingCount={ratings.ratingCount}
+                  />
+                </div>
               </div>
             </div>
-            {data.priceSummary?.isNewTeacher && (
-              <p className="mt-3 text-xs text-offwhite/75">
-                Introductory price: reduced by 20% while this teacher is new, and the teacher keeps the full amount.
-              </p>
-            )}
-            {data.user.bio && <p className="mt-3 max-w-2xl text-sm text-offwhite/90">{data.user.bio}</p>}
-          </section>
 
-          <section className="space-y-4">
-            <h2 className="text-lg font-semibold text-charcoal">Skills offered</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {data.skills.map((item) => (
-                <div key={item.skill._id} className="space-y-2">
-                  <SkillCard skill={item.skill} teacher={data.user} price={item.price} />
-                  <Link
-                    to={`/book/${item.skill._id}`}
-                    className="inline-block rounded-control bg-accent px-4 py-2 text-xs font-semibold text-offwhite hover:opacity-90"
-                  >
-                    Book a session
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold text-charcoal">Ratings</h2>
-            <RatingList
-              items={ratings.items}
-              ratingAvg={ratings.ratingAvg}
-              ratingCount={ratings.ratingCount}
-            />
-          </section>
+          </div>
         </div>
       )}
     </PageShell>

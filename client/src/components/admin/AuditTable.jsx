@@ -6,7 +6,7 @@ export default function AuditTable({ items = [] }) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-card border border-charcoal/15 bg-offwhite">
+    <div className="overflow-x-auto rounded-card border border-charcoal/15 bg-card">
       <table className="w-full text-left text-sm">
         <thead className="bg-charcoal text-offwhite">
           <tr>

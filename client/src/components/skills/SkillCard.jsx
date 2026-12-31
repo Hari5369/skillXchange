@@ -13,89 +13,58 @@ export default function SkillCard({ skill, teacher, price, to, bookTo, onEdit, o
   const effectiveRupees = Math.round(effectivePaise / 100);
 
   return (
-    <div
-      className={`rounded-card border border-charcoal/15 bg-offwhite p-5 ${
-        to ? 'hover:border-charcoal/40' : ''
-      }`}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
+    <div className="skillcard">
+      <div>
+        <b>
           {bookTo || to ? (
-            <h3 className="text-base font-semibold text-charcoal">
-              <Link to={bookTo || to} className="hover:underline">
-                {skill.name}
-              </Link>
-            </h3>
+            <Link to={bookTo || to} className="hover:text-accent">{skill.name}</Link>
           ) : (
-            <h3 className="text-base font-semibold text-charcoal">{skill.name}</h3>
+            skill.name
           )}
-          <p className="text-xs text-charcoal/60">
-            {skill.category}
-            {teacher?.name ? ` · ${teacher.name}` : ''}
+        </b>
+        <span>
+          {skill.category}
+          {teacher?.name ? ` · ${teacher.name}` : ''}
+        </span>
+        {skill.description && (
+          <p style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--muted)', marginTop: 8, maxWidth: '52ch' }}>
+            {skill.description}
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {isNewTeacher && <Badge variant="accent">New teacher</Badge>}
-          <Badge variant="charcoal">{skill.level}</Badge>
+        )}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {isNewTeacher && <Badge variant="accent">new teacher</Badge>}
+          <Badge>{skill.level}</Badge>
           {!teacher && (
             <Badge variant={skill.isActive ? 'accent' : 'muted'}>
-              {skill.isActive ? 'Active' : 'Inactive'}
+              {skill.isActive ? 'active' : 'inactive'}
             </Badge>
+          )}
+          {skill.availabilitySummary?.nextAvailableLabel && (
+            <span className="tag">{skill.availabilitySummary.nextAvailableLabel}</span>
           )}
         </div>
       </div>
 
-      {skill.description && (
-        <p className="mt-2 text-sm text-charcoal/80">{skill.description}</p>
-      )}
-
-      {skill.availabilitySummary?.nextAvailableLabel && (
-        <div className="mt-2.5">
-          <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-              skill.availabilitySummary.hasAvailability
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                : 'bg-charcoal/5 text-charcoal/55 border border-charcoal/10'
-            }`}
-          >
-            {skill.availabilitySummary.nextAvailableLabel}
-          </span>
+      <div className="right">
+        <div className="price">
+          ₹{effectiveRupees}
+          <small>
+            {isBoosted ? `was ₹${baseRupees} · ` : ''}
+            {formatDuration(skill.durationMinutes)}
+          </small>
         </div>
-      )}
-
-      <div className="mt-4 flex items-center justify-between">
-        <div className="flex items-baseline gap-2">
-          <span className="text-sm font-semibold text-charcoal">₹{effectiveRupees}</span>
-          {isBoosted && (
-            <span className="text-xs text-charcoal/50 line-through">₹{baseRupees}</span>
+        <div className="flex items-center gap-2">
+          {to && (
+            <Button variant="outline" to={to}>view profile</Button>
           )}
-          <span className="text-xs text-charcoal/70">· {formatDuration(skill.durationMinutes)}</span>
+          {bookTo && <Button to={bookTo}>book</Button>}
+          {onEdit && (
+            <Button variant="outline" onClick={() => onEdit(skill)}>edit</Button>
+          )}
+          {onDeactivate && skill.isActive && (
+            <Button variant="ghost" onClick={() => onDeactivate(skill)}>deactivate</Button>
+          )}
         </div>
-
-        {(to || bookTo || onEdit || onDeactivate) && (
-          <div className="flex items-center gap-2">
-            {to && (
-              <Button variant="outline" to={to}>
-                View profile
-              </Button>
-            )}
-            {bookTo && (
-              <Button to={bookTo}>
-                Book session
-              </Button>
-            )}
-            {onEdit && (
-              <Button variant="outline" onClick={() => onEdit(skill)}>
-                Edit
-              </Button>
-            )}
-            {onDeactivate && skill.isActive && (
-              <Button variant="ghost" onClick={() => onDeactivate(skill)}>
-                Deactivate
-              </Button>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );

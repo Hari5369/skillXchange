@@ -168,12 +168,10 @@ export default function Search() {
 
   return (
     <PageShell>
-      <div className="space-y-8">
+      <div className="page space-y-8">
         <div>
-          <h1 className="text-2xl font-semibold text-charcoal">Find a skill</h1>
-          <p className="mt-1 text-sm text-charcoal/70">
-            Browse active peer-taught skills or jump into your personalised matches.
-          </p>
+          <span className="eyebrow">search</span>
+          <h1>Find a skill</h1>
         </div>
 
         <div className="space-y-3">
@@ -234,7 +232,7 @@ export default function Search() {
 
         {matches.length > 0 && (
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold text-charcoal">Matches you</h2>
+            <h2>Matches you</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               {matches.map((item) => (
                 <SkillCard
@@ -254,7 +252,7 @@ export default function Search() {
           <h2 className="text-lg font-semibold text-charcoal">All skills</h2>
 
           {priceRangeError ? (
-            <p className="text-sm font-semibold text-red-600">{priceRangeError}</p>
+            <p className="text-sm font-semibold text-accent">{priceRangeError}</p>
           ) : searchApi.loading ? (
             <div className="flex justify-center py-8">
               <Spinner />

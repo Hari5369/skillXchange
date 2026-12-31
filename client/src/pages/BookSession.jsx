@@ -78,19 +78,20 @@ export default function BookSession() {
           <Spinner />
         </div>
       ) : !skillData ? (
-        <p className="text-sm font-semibold text-charcoal">{error || 'Skill not found'}</p>
+        <p className="mono" style={{ padding: '48px 0', color: 'var(--accent)' }}>{error || 'Skill not found'}</p>
       ) : createdSession ? (
-        <div className="mx-auto max-w-lg space-y-4 rounded-card border border-charcoal/20 bg-offwhite p-6">
-          <h1 className="text-xl font-semibold text-charcoal">Complete your payment</h1>
-          <p className="text-sm text-charcoal/80">
-            Your slot is held in <span className="font-semibold">pending_payment</span>.
+        <div className="mx-auto max-w-lg card" style={{ padding: 28, marginTop: 40 }}>
+          <span className="eyebrow">checkout</span>
+          <h1 style={{ marginTop: 10 }}>Complete your payment</h1>
+          <p className="mono" style={{ marginTop: 10 }}>
+            slot held in pending_payment
           </p>
           <PriceBreakdown
             basePrice={createdSession.basePrice}
             boostAmount={createdSession.boostApplied || 0}
             discountAmount={createdSession.discountApplied || 0}
           />
-          {error && <p className="text-sm font-semibold text-charcoal">{error}</p>}
+          {error && <p className="mono" style={{ color: 'var(--accent)' }}>{error}</p>}
           <PayButton
             sessionId={createdSession._id}
             onError={setError}
@@ -98,21 +99,21 @@ export default function BookSession() {
               window.location.assign(`/sessions`);
             }}
           />
-          <Link
-            to="/sessions"
-            className="inline-block text-xs font-semibold text-charcoal underline"
-          >
-            View my sessions
+          <Link to="/sessions" className="linkline" style={{ display: 'inline-block', marginTop: 16 }}>
+            view my sessions
           </Link>
         </div>
       ) : (
-        <div className="grid gap-8 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
-            <div>
-              <h1 className="text-2xl font-semibold text-charcoal">Book {skillData.skill.name}</h1>
-              <p className="mt-1 text-sm text-charcoal/70">with {skillData.teacher.name}</p>
+        <div className="page">
+          <span className="crumb">book a session</span>
+          <div className="tp">
+          <div>
+            <div style={{ marginTop: 18 }}>
+              <h1>Book {skillData.skill.name}</h1>
+              <p className="who__meta">with {skillData.teacher.name}</p>
             </div>
 
+            <div style={{ marginTop: 26 }}>
             <SlotPicker
               selectedDate={selectedDate}
               onDateChange={setSelectedDate}
@@ -120,6 +121,7 @@ export default function BookSession() {
               selectedSlot={selectedSlot}
               onSelectSlot={setSelectedSlot}
             />
+            </div>
           </div>
 
           <BookingPanel
@@ -131,6 +133,7 @@ export default function BookSession() {
             loading={booking}
             error={error}
           />
+          </div>
         </div>
       )}
     </PageShell>

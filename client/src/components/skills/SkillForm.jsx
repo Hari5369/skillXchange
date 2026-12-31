@@ -80,7 +80,7 @@ export default function SkillForm({ initial, onSubmit, onCancel }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-card border border-charcoal/20 bg-offwhite p-5"
+      className="space-y-4 rounded-card border border-charcoal/20 bg-card p-5"
     >
       <h3 className="text-base font-semibold text-charcoal">
         {initial ? 'Edit skill' : 'Add a skill'}
@@ -153,7 +153,7 @@ export default function SkillForm({ initial, onSubmit, onCancel }) {
           rows={3}
           value={form.description}
           onChange={handleChange}
-          className="w-full rounded-control border border-charcoal/25 bg-offwhite px-3 py-2 text-sm text-charcoal placeholder:text-charcoal/40 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+          className="w-full rounded-control border border-charcoal/25 bg-card px-3 py-2 text-sm text-charcoal placeholder:text-charcoal/40 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
           placeholder="What will a student learn in this session?"
         />
       </div>

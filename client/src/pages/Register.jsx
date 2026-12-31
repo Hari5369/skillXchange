@@ -50,69 +50,75 @@ export default function Register() {
   };
 
   return (
-    <PageShell>
-      <div className="mx-auto max-w-md overflow-hidden rounded-card border border-charcoal/15 bg-offwhite">
-        <div className="bg-charcoal px-6 py-5 text-offwhite">
-          <h1 className="text-xl font-semibold">Create your account</h1>
-          <p className="mt-1 text-xs text-offwhite/80">Join SkillXchange as a student</p>
-        </div>
+    <PageShell full>
+      <div className="split">
+        <aside className="split__media">
+          <figure className="split__photo">
+            <img src="/img/desk.jpg" alt="A desk with an open laptop, a stack of plum notebooks and an open notebook" width="512" height="316" />
+          </figure>
+        </aside>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-6">
-          {formError && <p className="text-sm font-semibold text-charcoal">{formError}</p>}
+        <section className="split__form">
+          <div className="split__in">
+            <span className="rule" />
+            <span className="eyebrow">account</span>
+            <h1>Create your <em>account.</em></h1>
 
-          <Input
-            id="name"
-            name="name"
-            label="Full name"
-            value={form.name}
-            onChange={handleChange}
-            error={fields.name}
-            placeholder="Anshika Rai"
-          />
+            <form className="formcard" onSubmit={handleSubmit}>
+              <Input
+                id="name"
+                name="name"
+                label="Full name"
+                value={form.name}
+                onChange={handleChange}
+                error={fields.name}
+                placeholder="Anshika Rai"
+              />
 
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            label="Email"
-            value={form.email}
-            onChange={handleChange}
-            error={fields.email}
-            placeholder="you@college.edu"
-          />
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                label="Email"
+                value={form.email}
+                onChange={handleChange}
+                error={fields.email}
+                placeholder="you@college.edu"
+              />
 
-          <Input
-            id="password"
-            name="password"
-            type="password"
-            label="Password"
-            value={form.password}
-            onChange={handleChange}
-            error={fields.password}
-            placeholder="At least 8 characters"
-          />
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                label="Password"
+                value={form.password}
+                onChange={handleChange}
+                error={fields.password}
+                placeholder="At least 8 characters"
+              />
 
-          <Input
-            id="confirmPassword"
-            name="confirmPassword"
-            type="password"
-            label="Confirm password"
-            value={form.confirmPassword}
-            onChange={handleChange}
-            error={fields.confirmPassword}
-          />
+              <Input
+                id="confirmPassword"
+                name="confirmPassword"
+                type="password"
+                label="Confirm password"
+                value={form.confirmPassword}
+                onChange={handleChange}
+                error={fields.confirmPassword}
+              />
 
-          <Button type="submit" loading={submitting} className="w-full">
-            Create account
-          </Button>
+              {formError && <p className="mono" style={{ marginTop: 14, color: 'var(--accent)' }}>{formError}</p>}
 
-          <p className="text-center text-xs text-charcoal/70">
-            Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-charcoal underline">
-              Sign in
-            </Link>
-          </p>
-        </form>
+              <Button type="submit" loading={submitting} className="w-full">
+                Create account
+              </Button>
+
+              <p className="alt">
+                Already have an account? <Link to="/login">sign in</Link>
+              </p>
+            </form>
+          </div>
+        </section>
       </div>
     </PageShell>
   );

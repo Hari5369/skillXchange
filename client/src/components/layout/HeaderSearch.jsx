@@ -106,26 +106,26 @@ export default function HeaderSearch() {
   };
 
   const dropdown = open ? (
-    <div className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-lg border border-charcoal/15 bg-white text-charcoal shadow-lg">
+    <div className="panel" style={{ left: 0, right: 0, width: "auto" }}>
       {loading && items.length === 0 ? (
-        <p className="px-4 py-4 text-xs text-charcoal/60">Searching...</p>
+        <p className="mono panel__empty">searching</p>
       ) : items.length === 0 ? (
-        <p className="px-4 py-4 text-xs text-charcoal/60">No skills match</p>
+        <p className="mono panel__empty">no skills match</p>
       ) : (
-        <ul className="max-h-80 divide-y divide-charcoal/10 overflow-y-auto">
+        <ul style={{ maxHeight: 320, overflowY: "auto" }}>
           {items.map((item) => {
             const amount = priceOf(item.price);
             return (
-              <li key={item.skill?._id || item.skill?.slug}>
+              <li key={item.skill?._id || item.skill?.slug} style={{ borderBottom: "1px solid var(--line)" }}>
                 <button
                   type="button"
                   onClick={() => openTeacher(item)}
-                  className="flex w-full flex-col gap-0.5 px-4 py-2.5 text-left transition hover:bg-charcoal/5"
+                  className="panel__row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 3 }}
                 >
-                  <span className="text-sm font-semibold text-charcoal">
+                  <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-.02em" }}>
                     {item.skill?.name}
                   </span>
-                  <span className="text-[11px] text-charcoal/60">
+                  <span className="mono" style={{ fontSize: 9 }}>
                     {item.teacher?.name}
                     {amount !== null ? ` · ${formatINR(amount)}` : ''}
                     {item.skill?.durationMinutes ? ` · ${item.skill.durationMinutes} min` : ''}
@@ -139,7 +139,7 @@ export default function HeaderSearch() {
       <button
         type="button"
         onClick={goToSearchPage}
-        className="w-full border-t border-charcoal/10 px-4 py-2.5 text-left text-xs font-semibold text-accent hover:bg-charcoal/5"
+        className="mono panel__row" style={{ color: "var(--accent)", borderTop: "1px solid var(--line)" }}
       >
         See all results
       </button>
@@ -147,8 +147,8 @@ export default function HeaderSearch() {
   ) : null;
 
   return (
-    <div ref={wrapRef} className="flex flex-1 items-center justify-end md:justify-center">
-      <form onSubmit={handleSubmit} className="relative hidden w-full max-w-sm md:block">
+    <div ref={wrapRef} className="header-search">
+      <form onSubmit={handleSubmit} className="header-search__form">
         <input
           type="search"
           value={term}
@@ -158,7 +158,7 @@ export default function HeaderSearch() {
           }}
           placeholder="Search mentors by skill"
           aria-label="Search mentors by skill"
-          className="w-full rounded-full border border-offwhite/20 bg-offwhite/10 px-4 py-2 text-sm text-offwhite placeholder:text-offwhite/50 focus:border-offwhite/40 focus:outline-none"
+          className="header-search__input"
         />
         {dropdown}
       </form>
@@ -168,7 +168,7 @@ export default function HeaderSearch() {
         onClick={() => setMobileOpen((prev) => !prev)}
         aria-label="Search mentors by skill"
         aria-expanded={mobileOpen}
-        className="flex h-9 w-9 items-center justify-center rounded-full text-offwhite/85 transition hover:bg-offwhite/10 hover:text-offwhite md:hidden"
+        className="header-search__mobile bell"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -187,7 +187,7 @@ export default function HeaderSearch() {
       </button>
 
       {mobileOpen && (
-        <div className="absolute inset-x-0 top-full z-50 border-t border-offwhite/15 bg-charcoal px-4 py-3 md:hidden">
+        <div className="header-search__sheet">
           <form onSubmit={handleSubmit} className="relative">
             <input
               ref={mobileInputRef}
@@ -196,7 +196,7 @@ export default function HeaderSearch() {
               onChange={(event) => setTerm(event.target.value)}
               placeholder="Search mentors by skill"
               aria-label="Search mentors by skill"
-              className="w-full rounded-full border border-offwhite/20 bg-offwhite/10 px-4 py-2 text-sm text-offwhite placeholder:text-offwhite/50 focus:border-offwhite/40 focus:outline-none"
+              className="header-search__input"
             />
             {dropdown}
           </form>

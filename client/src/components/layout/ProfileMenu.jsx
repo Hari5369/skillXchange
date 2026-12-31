@@ -64,7 +64,7 @@ export default function ProfileMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className="flex items-center rounded-full focus:outline-none focus:ring-2 focus:ring-accent"
+        className="flex items-center rounded-full"
       >
         <Avatar src={user.avatar} name={user.name} size="sm" />
       </button>
@@ -75,21 +75,21 @@ export default function ProfileMenu() {
           role="menu"
           tabIndex={-1}
           aria-label="Account"
-          className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-lg border border-charcoal/15 bg-white text-charcoal shadow-lg focus:outline-none"
+          className="panel" style={{ width: 210 }}
         >
-          <div className="border-b border-charcoal/10 px-4 py-3">
-            <p className="truncate text-sm font-semibold">{user.name}</p>
-            <p className="truncate text-xs text-charcoal/60">{user.email}</p>
+          <div className="panel__head" style={{ display: "block" }}>
+            <p className="truncate" style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-.02em" }}>{user.name}</p>
+            <p className="mono truncate" style={{ marginTop: 4, fontSize: 9 }}>{user.email}</p>
           </div>
 
-          <ul className="py-1">
+          <ul style={{ padding: "6px 0" }}>
             {items.map((item) => (
               <li key={item.to}>
                 <Link
                   to={item.to}
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="block px-4 py-2 text-sm text-charcoal/85 transition hover:bg-charcoal/5"
+                  className="mono block hover:text-accent" style={{ padding: "10px 16px" }}
                 >
                   {item.label}
                 </Link>
@@ -97,12 +97,12 @@ export default function ProfileMenu() {
             ))}
           </ul>
 
-          <div className="border-t border-charcoal/10">
+          <div style={{ borderTop: "1px solid var(--line)" }}>
             <button
               type="button"
               role="menuitem"
               onClick={handleLogout}
-              className="block w-full px-4 py-2.5 text-left text-sm text-charcoal/85 transition hover:bg-charcoal/5"
+              className="mono block w-full text-left hover:text-accent" style={{ padding: "10px 16px" }}
             >
               Logout
             </button>

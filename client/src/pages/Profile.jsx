@@ -107,9 +107,9 @@ export default function Profile() {
 
   return (
     <PageShell>
-      <div className="space-y-6">
+      <div className="page space-y-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold text-charcoal">Your Profile</h1>
+          <h1>Your Profile</h1>
         </div>
 
         {profile && !loading && (
@@ -128,7 +128,7 @@ export default function Profile() {
           <div className="grid gap-8 lg:grid-cols-3">
             <div className="space-y-4 lg:col-span-2">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-charcoal">Skills you teach</h2>
+                <h2>Skills you teach</h2>
                 {!showForm && !editingSkill && (
                   <Button onClick={() => setShowForm(true)}>Add skill</Button>
                 )}

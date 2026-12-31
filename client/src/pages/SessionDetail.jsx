@@ -168,10 +168,10 @@ export default function SessionDetail() {
 
   return (
     <PageShell>
-      <div className="mx-auto max-w-2xl space-y-6 rounded-card border border-charcoal/15 bg-offwhite p-6">
+      <div className="page mx-auto max-w-2xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold text-charcoal">{skill?.name || 'Skill session'}</h1>
+            <h1>{skill?.name || 'Skill session'}</h1>
             <p className="text-sm text-charcoal/70">with {otherPerson?.name}</p>
           </div>
           <Badge variant={session.status === 'confirmed' ? 'accent' : 'muted'}>
@@ -221,8 +221,8 @@ export default function SessionDetail() {
           const isLive = now >= startMs && now < endMs;
           const isStartingSoon = now < startMs && startMs - now <= 15 * 60 * 1000;
           return (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-emerald-200 bg-emerald-50 p-4">
-              <div className="text-sm text-emerald-900">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-cream p-4">
+              <div className="text-sm text-accent">
                 <p className="font-semibold">
                   {isLive
                     ? 'Session is live now'
@@ -230,13 +230,13 @@ export default function SessionDetail() {
                     ? 'Session starting soon'
                     : 'Video call ready (payment verified)'}
                 </p>
-                <p className="text-xs text-emerald-800">
+                <p className="text-xs text-accent">
                   Camera, microphone, and screen sharing are available in the live room.
                 </p>
               </div>
               <Button
                 to={`/trial-call?sessionId=${session._id}`}
-                className="bg-emerald-600 text-white hover:bg-emerald-500"
+                className="bg-plum text-white hover:bg-plum"
               >
                 Join Video Call
               </Button>
@@ -263,7 +263,7 @@ export default function SessionDetail() {
         )}
 
         {ratingResult && (
-          <div className="rounded-card border border-accent/30 bg-offwhite p-4 text-sm text-charcoal">
+          <div className="rounded-card border border-accent/30 bg-card p-4 text-sm text-charcoal">
             <p className="font-semibold">Thank you for rating!</p>
             {ratingResult.discount && (
               <p className="mt-1 text-xs font-semibold text-accent">

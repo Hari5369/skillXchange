@@ -20,43 +20,31 @@ export default function SessionCard({ session, role, currentUserId }) {
   const roleLabel = resolvedRole === 'teacher' ? 'Tutor' : 'Learner';
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-charcoal/15 bg-offwhite p-4">
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-semibold text-charcoal">
-            {session.skill?.name || 'Skill session'} · {otherPerson?.name || 'Participant'}
-          </p>
-          <Badge variant="muted">{roleLabel}</Badge>
+    <div className="sess">
+      <div>
+        <div className="sess__t">
+          {session.skill?.name || 'Skill session'} <span>· {otherPerson?.name || 'Participant'}</span>
         </div>
-
-        {otherPerson?.ratingCount > 0 && (
-          <p className="text-xs text-charcoal/65">
-            Rating: {otherPerson.ratingAvg} ★ ({otherPerson.ratingCount})
-          </p>
-        )}
-
-        <p className="text-xs text-charcoal/70">
+        <div className="sess__meta">
           {formatDateTime(session.scheduledAt)} · {session.durationMinutes || 60} min
-        </p>
-
+          {otherPerson?.ratingCount > 0
+            ? ` · ${otherPerson.ratingAvg} ★ (${otherPerson.ratingCount})`
+            : ''}
+        </div>
         {session.refundAmount > 0 && (
-          <p className="text-xs font-semibold text-charcoal">
+          <div className="sess__meta" style={{ color: 'var(--accent)' }}>
             Refunded {formatINR(session.refundAmount)}
-          </p>
+          </div>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {statusBadge(session.status)}
-        {session.paymentStatus && (
-          <Badge variant="muted">payment: {session.paymentStatus}</Badge>
-        )}
-        <Link
-          to={`/sessions/${session._id}`}
-          className="ml-1 text-xs font-semibold text-charcoal underline"
-        >
-          Details
-        </Link>
+      <div className="sess__side">
+        <div className="sess__tags">
+          {statusBadge(session.status)}
+          <Badge variant="muted">{roleLabel}</Badge>
+          {session.paymentStatus && <Badge variant="muted">payment: {session.paymentStatus}</Badge>}
+        </div>
+        <Link to={`/sessions/${session._id}`} className="linkline">details</Link>
       </div>
     </div>
   );

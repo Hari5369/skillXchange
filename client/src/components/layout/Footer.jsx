@@ -1,9 +1,14 @@
+import { Link } from 'react-router-dom';
 
 export default function Footer() {
   return (
-    <footer className="bg-charcoal text-white text-center">
-      <div className="mx-auto max-w-5xl px-4 py-6 text-xs">
-        SkillXchange — Peer-to-peer skill exchange for students.
+    <footer className="foot">
+      <div className="foot__in">
+        <span className="mono">skillxchange</span>
+        <div className="flex items-center gap-6">
+          <Link to="/search" className="mono hover:text-accent">find a skill</Link>
+          <Link to="/profile" className="mono hover:text-accent">teach</Link>
+        </div>
       </div>
     </footer>
   );

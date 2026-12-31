@@ -410,7 +410,7 @@ export default function WeeklyAvailabilityPlanner({
                               onClick={() => handleDeletePeriod(dayOfWeek, idx)}
                               title="Remove period"
                               aria-label={`Delete period ${idx + 1} for ${label}`}
-                              className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-red-500 hover:bg-red-50"
+                              className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-accent hover:bg-cream"
                             >
                               <TrashIcon />
                             </button>
@@ -439,7 +439,7 @@ export default function WeeklyAvailabilityPlanner({
                         <button
                           type="button"
                           onClick={() => handleClearDay(dayOfWeek, label)}
-                          className="hover:text-red-600"
+                          className="hover:text-accent"
                         >
                           Clear day
                         </button>
@@ -497,9 +497,9 @@ export default function WeeklyAvailabilityPlanner({
           })}
         </div>
 
-        {displayError && <p className="text-xs font-medium text-red-600">{displayError}</p>}
+        {displayError && <p className="text-xs font-medium text-accent">{displayError}</p>}
         {displaySuccess && (
-          <p className="text-xs font-medium text-emerald-700">{displaySuccess}</p>
+          <p className="text-xs font-medium text-accent">{displaySuccess}</p>
         )}
 
         <div className="pt-2">
