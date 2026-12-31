@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import PageShell from '../components/layout/PageShell';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
@@ -42,7 +43,9 @@ const SORT_OPTIONS = [
 const PAGE_LIMIT = 12;
 
 export default function Search() {
-  const [q, setQ] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = searchParams.get('q') || '';
+  const [q, setQ] = useState(urlQuery);
   const [category, setCategory] = useState('');
   const [level, setLevel] = useState('');
   const [minPrice, setMinPrice] = useState('');
@@ -95,9 +98,24 @@ export default function Search() {
   const matchesApi = useApi(fetchMatches);
 
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedQ(q), 250);
+    setQ((prev) => (prev === urlQuery ? prev : urlQuery));
+  }, [urlQuery]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQ(q);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (q.trim()) next.set('q', q.trim());
+          else next.delete('q');
+          return next;
+        },
+        { replace: true }
+      );
+    }, 250);
     return () => clearTimeout(timer);
-  }, [q]);
+  }, [q, setSearchParams]);
 
   const priceRangeError =
     minPrice !== '' &&

@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import useAuth from '../../hooks/useAuth';
-import Button from '../common/Button';
+import HeaderSearch from './HeaderSearch';
+import ProfileMenu from './ProfileMenu';
 
 const POLL_INTERVAL_MS = 60000;
 
 export default function Navbar() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
 
@@ -94,19 +95,16 @@ export default function Navbar() {
     }
   };
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login', { replace: true });
-  };
-
   return (
-    <header className="bg-charcoal text-offwhite">
-      <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <Link to="/" className="text-lg font-semibold tracking-tight text-offwhite">
+    <header className="relative bg-charcoal text-offwhite">
+      <nav className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-4">
+        <Link to="/" className="shrink-0 text-lg font-semibold tracking-tight text-offwhite">
           SkillXchange
         </Link>
 
-        <div className="flex items-center gap-4 text-sm">
+        {user && <HeaderSearch />}
+
+        <div className="flex shrink-0 items-center gap-3 text-sm">
           {user ? (
             <>
               <div className="relative" ref={dropdownRef}>
@@ -204,16 +202,7 @@ export default function Navbar() {
                 )}
               </div>
 
-              <Link to="/dashboard" className="text-offwhite/80 hover:text-offwhite">
-                {user.name}
-              </Link>
-              <Button
-                variant="outline"
-                onClick={handleLogout}
-                className="border-offwhite/30 text-offwhite hover:bg-offwhite/10"
-              >
-                Logout
-              </Button>
+              <ProfileMenu />
             </>
           ) : (
             <>
