@@ -368,3 +368,6 @@ main h2{font-family:var(--ff-display);font-weight:800;letter-spacing:-.04em}
   .header-search__form{display:none}
   .header-search__mobile{display:grid}
 }
+@media (max-width:768px){
+  .loginlink{display:none}
+}

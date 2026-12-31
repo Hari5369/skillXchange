@@ -181,7 +181,7 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className="mono" style={{ letterSpacing: '.16em' }}>log in</Link>
+              <Link to="/login" className="mono loginlink" style={{ letterSpacing: '.16em' }}>log in</Link>
               <Link to="/register" className="pill pill--solid pill--sm">sign up</Link>
             </>
           )}

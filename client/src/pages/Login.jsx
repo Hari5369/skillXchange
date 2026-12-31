@@ -63,13 +63,19 @@ export default function Login() {
   };
 
   return (
-    <PageShell>
-      <div className="auth">
-        <div>
-          <span className="rule" />
-          <span className="eyebrow">account</span>
-          <h1>Sign <em>in.</em></h1>
-        </div>
+    <PageShell full>
+      <div className="split">
+        <aside className="split__media">
+          <figure className="split__photo">
+            <img src="/img/desk.jpg" alt="A desk with an open laptop, a stack of plum notebooks and an open notebook" width="512" height="316" />
+          </figure>
+        </aside>
+
+        <section className="split__form">
+          <div className="split__in">
+            <span className="rule" />
+            <span className="eyebrow">account</span>
+            <h1>Sign <em>in.</em></h1>
 
         <form className="formcard" onSubmit={handleSubmit}>
           <Select
@@ -110,6 +116,8 @@ export default function Login() {
             New here? <Link to="/register">create an account</Link>
           </p>
         </form>
+          </div>
+        </section>
       </div>
     </PageShell>
   );
