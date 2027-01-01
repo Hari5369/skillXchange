@@ -57,6 +57,20 @@ async function createRoom({ roomName = generateOpaqueRoomName(), maxParticipants
   }
 }
 
+function isRoomNotFoundError(err) {
+  if (!err) return false;
+  if (err.status === 404 || err.statusCode === 404 || err.code === 404) {
+    return true;
+  }
+  if (typeof err.code === 'string' && err.code.toLowerCase() === 'not_found') {
+    return true;
+  }
+  if (typeof err.message === 'string' && /not_found|does not exist/i.test(err.message)) {
+    return true;
+  }
+  return false;
+}
+
 async function deleteRoom(roomName) {
   if (!roomName || typeof roomName !== 'string') {
     throw new ApiError(400, 'VALIDATION_ERROR', 'roomName is required');
@@ -65,7 +79,10 @@ async function deleteRoom(roomName) {
   try {
     return await client.deleteRoom(roomName);
   } catch (err) {
-     console.error('LiveKit deleteRoom original error:', {
+    if (isRoomNotFoundError(err)) {
+      return { deleted: true, alreadyDeleted: true };
+    }
+    console.error('LiveKit deleteRoom original error:', {
       name: err?.name,
       message: err?.message,
       code: err?.code,

@@ -114,4 +114,17 @@ describe('livekitService', () => {
       'Failed to delete LiveKit room'
     );
   });
+
+  it('treats LiveKit 404 not_found as idempotent success on deleteRoom', async () => {
+    const notFoundErr = Object.assign(new Error('requested room does not exist'), {
+      status: 404,
+      code: 'not_found',
+    });
+    mockDeleteRoom.mockRejectedValueOnce(notFoundErr);
+
+    await expect(deleteRoom('room_missing')).resolves.toEqual({
+      deleted: true,
+      alreadyDeleted: true,
+    });
+  });
 });
