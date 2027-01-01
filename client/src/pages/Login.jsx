@@ -101,6 +101,12 @@ export default function Login() {
             onChange={handleChange}
           />
 
+          <div className="text-right">
+            <Link to="/forgot-password" className="text-xs font-semibold text-charcoal/80 underline hover:text-charcoal">
+              Forgot password?
+            </Link>
+          </div>
+
           <Button type="submit" loading={submitting} className="w-full">
             Sign in
           </Button>
