@@ -106,6 +106,12 @@ export default function Login() {
             onChange={handleChange}
           />
 
+          <div className="text-right">
+            <Link to="/forgot-password" className="text-xs font-semibold text-charcoal/80 underline hover:text-charcoal">
+              Forgot password?
+            </Link>
+          </div>
+
           {error && <p className="mono" style={{ marginTop: 14, color: 'var(--accent)' }}>{error}</p>}
 
           <Button type="submit" loading={submitting} className="w-full">

@@ -1,6 +1,6 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
-const { register, login, me, logout } = require('../controllers/authController');
+const { register, login, me, logout, forgotPassword, resetPassword } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 
@@ -33,8 +33,19 @@ const loginSchema = {
   password: { required: true, type: 'string', min: 1 },
 };
 
+const forgotPasswordSchema = {
+  email: { required: true, type: 'string', email: true },
+};
+
+const resetPasswordSchema = {
+  token: { required: true, type: 'string', min: 1 },
+  password: { required: true, type: 'string', min: 8, max: 128 },
+};
+
 router.post('/register', authLimiter, validate(registerSchema), register);
 router.post('/login', authLimiter, validate(loginSchema), login);
+router.post('/forgot-password', authLimiter, validate(forgotPasswordSchema), forgotPassword);
+router.post('/reset-password', authLimiter, validate(resetPasswordSchema), resetPassword);
 router.get('/me', protect, me);
 router.post('/logout', protect, logout);
 
