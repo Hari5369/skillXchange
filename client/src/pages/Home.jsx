@@ -52,9 +52,31 @@ export default function Home() {
         </div>
 
         <div className="hero2__art">
-          <figure className="imgslot" aria-hidden="true">
-            <span className="imgslot__frame" />
-          </figure>
+          <div className="collage">
+            <div className="collage__grid" aria-hidden="true">
+              <figure className="collage__t collage__t--a">
+                <img src="/img/hero/hero-1.jpg" alt="" />
+              </figure>
+              <figure className="collage__t collage__t--b">
+                <img src="/img/hero/hero-3.jpg" alt="" />
+              </figure>
+              <figure className="collage__t collage__t--c">
+                <img src="/img/hero/hero-2.jpg" alt="" />
+              </figure>
+              <figure className="collage__t collage__t--d">
+                <img src="/img/hero/hero-4.jpg" alt="" />
+              </figure>
+              <figure className="collage__t collage__t--e">
+                <img src="/img/hero/hero-3.jpg" alt="" />
+              </figure>
+              <figure className="collage__t collage__t--f">
+                <img src="/img/hero/hero-1.jpg" alt="" />
+              </figure>
+              <figure className="collage__t collage__t--g">
+                <img src="/img/hero/hero-4.jpg" alt="" />
+              </figure>
+            </div>
+          </div>
         </div>
       </section>
 
