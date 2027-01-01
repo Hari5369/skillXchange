@@ -15,7 +15,7 @@ export default function SkillPicker({ skills = [], selectedId, onSelect }) {
               className={`rounded-control border px-3 py-1.5 text-sm font-semibold ${
                 active
                   ? 'border-accent bg-accent text-offwhite'
-                  : 'border-charcoal/20 bg-offwhite text-charcoal hover:border-charcoal/40'
+                  : 'border-charcoal/20 bg-card text-charcoal hover:border-charcoal/40'
               }`}
             >
               {item.skill.name}

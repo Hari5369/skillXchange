@@ -47,7 +47,7 @@ async function searchSkills({
   if (sort === 'rating') {
     const allMatching = await Skill.find(filter)
       .sort({ createdAt: -1 })
-      .populate('owner', 'name bio ratingAvg ratingCount sessionsTaught')
+      .populate('owner', 'name avatar bio ratingAvg ratingCount sessionsTaught')
       .lean();
 
     allMatching.sort((a, b) => {
@@ -72,7 +72,7 @@ async function searchSkills({
       .sort(sortSpec)
       .skip(skip)
       .limit(limit)
-      .populate('owner', 'name bio ratingAvg ratingCount sessionsTaught')
+      .populate('owner', 'name avatar bio ratingAvg ratingCount sessionsTaught')
       .lean(),
     Skill.countDocuments(filter),
   ]);
@@ -95,7 +95,7 @@ async function matchForUser(userId) {
     owner: { $ne: userId },
     $or: [{ name: { $in: tagRegexes } }, { slug: { $in: tagRegexes } }, { category: { $in: tagRegexes } }],
   })
-    .populate('owner', 'name bio ratingAvg ratingCount sessionsTaught')
+    .populate('owner', 'name avatar bio ratingAvg ratingCount sessionsTaught')
     .lean();
 
   const scored = candidates

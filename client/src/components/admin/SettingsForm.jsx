@@ -51,7 +51,7 @@ export default function SettingsForm({ settings, onSave }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-card border border-charcoal/15 bg-offwhite p-6">
+    <form onSubmit={handleSubmit} className="space-y-4 rounded-card border border-charcoal/15 bg-card p-6">
       {error && <p className="text-sm font-semibold text-charcoal">{error}</p>}
 
       <div className="grid gap-4 sm:grid-cols-2">

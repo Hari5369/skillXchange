@@ -288,13 +288,13 @@ export default function TrialCall() {
 
   return (
     <PageShell>
-      <div className="mx-auto max-w-6xl space-y-4">
+      <div className="page mx-auto max-w-6xl space-y-4">
         {checking ? (
-          <div className="rounded-card border border-charcoal/15 bg-offwhite p-6 text-sm text-charcoal/60">
+          <div className="rounded-card border border-charcoal/15 bg-card p-6 text-sm text-charcoal/60">
             Checking session and payment status...
           </div>
         ) : !access?.allowed ? (
-          <div className="space-y-3 rounded-card border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+          <div className="space-y-3 rounded-card border border-line bg-cream p-6 text-sm text-accent">
             <h1 className="text-lg font-semibold">Payment required to join</h1>
             <p>{access?.reason || 'Complete a session payment first to unlock video calling.'}</p>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -311,7 +311,7 @@ export default function TrialCall() {
             {/* Top meeting bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
               <div className="flex items-center gap-3">
-                <span className="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
+                <span className="inline-flex h-2.5 w-2.5 rounded-full bg-plum" />
                 <div>
                   <h1 className="text-sm font-semibold text-white">
                     {access.skillTitle || 'Live Session'}
@@ -326,7 +326,7 @@ export default function TrialCall() {
 
               <div className="flex items-center gap-2 text-xs">
                 {activeScreenShare && (
-                  <span className="rounded-full bg-sky-500/20 px-2.5 py-1 font-medium text-sky-300">
+                  <span className="rounded-full bg-plum/20 px-2.5 py-1 font-medium text-cream">
                     {hasRemoteScreen ? 'Participant sharing screen' : 'You are sharing your screen'}
                   </span>
                 )}
@@ -340,7 +340,7 @@ export default function TrialCall() {
             </div>
 
             {error && (
-              <div className="border-b border-red-500/30 bg-red-950/60 px-5 py-2 text-xs font-medium text-red-200">
+              <div className="border-b border-line bg-plum/60 px-5 py-2 text-xs font-medium text-cream">
                 {error}
               </div>
             )}
@@ -349,7 +349,7 @@ export default function TrialCall() {
             <div className="relative p-4">
               {state !== 'connected' ? (
                 <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-plum/15 text-cream">
                     <CameraIcon off={false} />
                   </div>
                   <div className="max-w-md space-y-1">
@@ -362,7 +362,7 @@ export default function TrialCall() {
                   <Button
                     onClick={joinCall}
                     loading={state === 'connecting'}
-                    className="bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500"
+                    className="bg-plum px-6 py-2.5 text-sm font-semibold text-white hover:bg-plum"
                   >
                     {state === 'connecting' ? 'Joining call...' : 'Join call now'}
                   </Button>
@@ -370,7 +370,7 @@ export default function TrialCall() {
               ) : activeScreenShare ? (
                 /* Google Meet Presentation Layout */
                 <div className="grid gap-3 lg:grid-cols-[1fr_260px]">
-                  <div className="relative aspect-video overflow-hidden rounded-xl bg-black ring-1 ring-sky-500/40">
+                  <div className="relative aspect-video overflow-hidden rounded-xl bg-black ring-1 ring-plum/40">
                     <video
                       ref={remoteScreenRef}
                       autoPlay
@@ -384,7 +384,7 @@ export default function TrialCall() {
                       playsInline
                       className={`h-full w-full object-contain ${!hasRemoteScreen && isScreenSharing ? '' : 'hidden'}`}
                     />
-                    <span className="absolute left-3 top-3 rounded-md bg-black/70 px-2.5 py-1 text-xs font-medium text-sky-300 backdrop-blur-sm">
+                    <span className="absolute left-3 top-3 rounded-md bg-black/70 px-2.5 py-1 text-xs font-medium text-cream backdrop-blur-sm">
                       {hasRemoteScreen ? 'Shared Screen' : 'Your Screen (Sharing)'}
                     </span>
                   </div>
@@ -485,7 +485,7 @@ export default function TrialCall() {
                   className={`flex h-12 w-12 items-center justify-center rounded-full transition ${
                     micEnabled
                       ? 'bg-zinc-800 text-white hover:bg-zinc-700'
-                      : 'bg-red-600 text-white hover:bg-red-500'
+                      : 'bg-plum text-white hover:bg-plum'
                   }`}
                 >
                   <MicIcon muted={!micEnabled} />
@@ -498,7 +498,7 @@ export default function TrialCall() {
                   className={`flex h-12 w-12 items-center justify-center rounded-full transition ${
                     cameraEnabled
                       ? 'bg-zinc-800 text-white hover:bg-zinc-700'
-                      : 'bg-red-600 text-white hover:bg-red-500'
+                      : 'bg-plum text-white hover:bg-plum'
                   }`}
                 >
                   <CameraIcon off={!cameraEnabled} />
@@ -510,7 +510,7 @@ export default function TrialCall() {
                   title={isScreenSharing ? 'Stop sharing screen' : 'Share your screen'}
                   className={`flex h-12 w-12 items-center justify-center rounded-full transition ${
                     isScreenSharing
-                      ? 'bg-sky-500 text-white hover:bg-sky-400'
+                      ? 'bg-plum text-white hover:bg-plum'
                       : 'bg-zinc-800 text-white hover:bg-zinc-700'
                   }`}
                 >
@@ -521,7 +521,7 @@ export default function TrialCall() {
                   type="button"
                   onClick={leaveCall}
                   title="Leave call"
-                  className="flex h-12 items-center gap-2 rounded-full bg-red-600 px-5 text-sm font-semibold text-white transition hover:bg-red-500"
+                  className="flex h-12 items-center gap-2 rounded-full bg-plum px-5 text-sm font-semibold text-white transition hover:bg-plum"
                 >
                   <LeaveIcon />
                   <span className="hidden sm:inline">Leave</span>

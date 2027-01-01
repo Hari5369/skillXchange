@@ -1,15 +1,9 @@
-export default function Badge({ children, variant = 'charcoal' }) {
-  const variants = {
-    accent: 'bg-accent text-offwhite',
-    muted: 'bg-charcoal/15 text-charcoal/70',
-    charcoal: 'bg-charcoal text-offwhite',
-  };
+const VARIANTS = {
+  accent: 'tag tag--ink',
+  muted: 'tag',
+  charcoal: 'tag tag--ink',
+};
 
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${variants[variant] || variants.charcoal}`}
-    >
-      {children}
-    </span>
-  );
+export default function Badge({ children, variant = 'charcoal' }) {
+  return <span className={VARIANTS[variant] || VARIANTS.charcoal}>{children}</span>;
 }

@@ -17,7 +17,7 @@ export default function RevenueSummary({ revenue }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {cards.map((c) => (
-        <div key={c.label} className="rounded-card border border-charcoal/15 bg-offwhite p-4">
+        <div key={c.label} className="rounded-card border border-charcoal/15 bg-card p-4">
           <p className="text-xs text-charcoal/70">{c.label}</p>
           <p className="mt-1 text-xl font-semibold text-charcoal">{c.value}</p>
         </div>

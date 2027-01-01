@@ -45,9 +45,9 @@ export default function Admin() {
 
   return (
     <PageShell>
-      <div className="space-y-6">
+      <div className="page space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold text-charcoal">Admin Panel</h1>
+          <h1>Admin Panel</h1>
           <div className="flex gap-2">
             {[
               { id: 'settings', label: 'Settings' },
@@ -61,7 +61,7 @@ export default function Admin() {
                 className={`rounded-control px-4 py-2 text-sm font-semibold ${
                   tab === t.id
                     ? 'bg-charcoal text-offwhite'
-                    : 'border border-charcoal/20 bg-offwhite text-charcoal'
+                    : 'border border-charcoal/20 bg-card text-charcoal'
                 }`}
               >
                 {t.label}

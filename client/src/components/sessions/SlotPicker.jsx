@@ -37,6 +37,13 @@ function formatSlotTime(iso) {
   });
 }
 
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+function dayParts(day) {
+  const [, month, date] = day.split('-');
+  return { date, month: MONTHS[Number(month) - 1] || month };
+}
+
 export default function SlotPicker({
   selectedDate,
   onDateChange,
@@ -48,57 +55,45 @@ export default function SlotPicker({
   const days = getNext14Days();
 
   return (
-    <div className="space-y-4">
+    <div>
       <div>
-        <p className="mb-2 text-sm font-semibold text-charcoal">Select a date</p>
-        <div className="flex gap-2 overflow-x-auto pb-2">
+        <span className="mono" style={{ fontSize: 9.5 }}>select a date</span>
+        <div className="dates">
           {days.map((day) => {
             const active = day === selectedDate;
+            const { date, month } = dayParts(day);
             return (
               <button
                 key={day}
                 type="button"
                 onClick={() => onDateChange(day)}
-                className={`shrink-0 rounded-control border px-3 py-2 text-xs font-semibold ${
-                  active
-                    ? 'border-accent bg-accent text-offwhite'
-                    : 'border-charcoal/20 bg-offwhite text-charcoal hover:border-charcoal/40'
-                }`}
+                className={`date${active ? ' date--on' : ''}`}
+                title={day}
               >
-                {day}
+                {date}
+                <b>{month}</b>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-charcoal">
-            Available {durationMinutes}-minute slots (IST)
-          </p>
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-charcoal/70">
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm border border-charcoal/30 bg-offwhite" />
-              Available
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm border border-rose-300 bg-rose-50" />
-              Booked
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm border border-charcoal/15 bg-charcoal/10" />
-              Past / Unavailable
-            </span>
+      <div style={{ marginTop: 20 }}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="mono" style={{ fontSize: 9.5 }}>
+            {durationMinutes}-minute slots (IST)
+          </span>
+          <div className="legend">
+            <span><i />available</span>
+            <span><i className="b" />booked</span>
+            <span><i className="c" />selected</span>
           </div>
         </div>
 
         {slots.length === 0 ? (
-          <p className="rounded-lg border border-charcoal/10 bg-charcoal/[0.02] p-3 text-sm text-charcoal/60">
-            Mentor is not available on this date. Try another day.
-          </p>
+          <p className="mono" style={{ marginTop: 14 }}>mentor is not available on this date</p>
         ) : (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <div className="slotgrid">
             {slots.map((slot) => {
               const status = getSlotStatus(slot);
               const isSelected = selectedSlot?.startAt === slot.startAt;
@@ -110,30 +105,26 @@ export default function SlotPicker({
                 slot.isBooked !== true &&
                 slot.booked !== true;
 
-              let stateClasses =
-                'border-charcoal/20 bg-offwhite text-charcoal hover:border-charcoal/45';
+              let stateClass = '';
               let subLabel = '';
               let title = 'Available — click to select';
 
               if (isSelected && isAvailable) {
-                stateClasses = 'border-accent bg-accent text-offwhite';
+                stateClass = ' slot2--on';
               } else if (status === 'booked') {
-                stateClasses =
-                  'cursor-not-allowed border-rose-200 bg-rose-50/70 text-rose-700/70';
-                subLabel = 'Booked';
+                stateClass = ' slot2--off';
+                subLabel = 'booked';
                 title = 'This time slot is already booked';
               } else if (status === 'outside_availability' || status === 'unavailable') {
-                stateClasses =
-                  'cursor-not-allowed border-charcoal/10 bg-charcoal/5 text-charcoal/40';
-                subLabel = 'Unavailable';
+                stateClass = ' slot2--off';
+                subLabel = 'unavailable';
                 title =
                   status === 'outside_availability'
                     ? 'Outside mentor availability'
                     : 'This time slot is unavailable';
               } else if (!isAvailable) {
-                stateClasses =
-                  'cursor-not-allowed border-charcoal/10 bg-charcoal/5 text-charcoal/40';
-                subLabel = 'Past';
+                stateClass = ' slot2--off';
+                subLabel = 'past';
                 title = 'This time has already passed';
               }
 
@@ -144,14 +135,10 @@ export default function SlotPicker({
                   disabled={!isAvailable}
                   title={title}
                   onClick={() => onSelectSlot(slot)}
-                  className={`flex flex-col items-center justify-center rounded-control border px-2.5 py-2 text-xs font-semibold transition-colors ${stateClasses}`}
+                  className={`slot2${stateClass}`}
                 >
-                  <span className={status === 'booked' ? 'line-through' : ''}>
-                    {formatSlotTime(slot.startAt)}
-                  </span>
-                  {subLabel && (
-                    <span className="mt-0.5 text-[10px] font-normal">{subLabel}</span>
-                  )}
+                  <span>{formatSlotTime(slot.startAt)}</span>
+                  {subLabel && <small>{subLabel}</small>}
                 </button>
               );
             })}

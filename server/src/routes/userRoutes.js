@@ -3,7 +3,6 @@ const { getMe, updateMe, getPublicTeacher } = require('../controllers/userContro
 const { listForTeacher } = require('../controllers/ratingController');
 const { listMine: listMyDiscounts } = require('../controllers/discountController');
 const { earningsSummary } = require('../controllers/paymentController');
-const { getMySubscription } = require('../controllers/subscriptionController');
 const { protect } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 
@@ -20,7 +19,6 @@ router.get('/me', getMe);
 router.patch('/me', validate(updateMeSchema), updateMe);
 router.get('/me/discounts', listMyDiscounts);
 router.get('/me/earnings', earningsSummary);
-router.get('/me/subscription', getMySubscription);
 router.get('/:id/public', getPublicTeacher);
 router.get('/:id/ratings', listForTeacher);
 

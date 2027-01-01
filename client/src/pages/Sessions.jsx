@@ -63,9 +63,9 @@ export default function Sessions() {
 
   return (
     <PageShell>
-      <div className="space-y-6">
+      <div className="page space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold text-charcoal">My Sessions</h1>
+          <h1>My Sessions</h1>
 
           <div className="flex flex-wrap gap-2">
             {[
@@ -80,7 +80,7 @@ export default function Sessions() {
                 className={`rounded-control px-4 py-2 text-sm font-semibold ${
                   role === tab.key
                     ? 'bg-charcoal text-offwhite'
-                    : 'border border-charcoal/20 bg-offwhite text-charcoal'
+                    : 'border border-charcoal/20 bg-card text-charcoal'
                 }`}
               >
                 {tab.label}
@@ -98,7 +98,7 @@ export default function Sessions() {
               className={`rounded-control px-4 py-1.5 text-xs font-semibold ${
                 category === cat.key
                   ? 'bg-accent text-offwhite'
-                  : 'border border-charcoal/20 bg-offwhite text-charcoal'
+                  : 'border border-charcoal/20 bg-card text-charcoal'
               }`}
             >
               {cat.label}
@@ -111,7 +111,7 @@ export default function Sessions() {
             <Spinner />
           </div>
         ) : error ? (
-          <p className="text-sm font-semibold text-red-600">{error}</p>
+          <p className="text-sm font-semibold text-accent">{error}</p>
         ) : filteredItems.length === 0 ? (
           <EmptyState message={`No ${category} sessions found.`} />
         ) : (

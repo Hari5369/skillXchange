@@ -164,6 +164,8 @@ function computeSlotsForDay({ dateStr, dayConfig, durationMinutes, taken, now = 
         endAt: endAt.toISOString(),
         available: status === 'available',
         booked: isBooked,
+        isPast,
+        isBooked,
         status,
       });
     }
@@ -405,6 +407,8 @@ async function buildSlots(
         endAt: endAt.toISOString(),
         available,
         booked: isBooked,
+        isPast,
+        isBooked,
         status,
       });
     }

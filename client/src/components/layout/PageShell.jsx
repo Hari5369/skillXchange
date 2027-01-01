@@ -1,11 +1,11 @@
 import Navbar from './Navbar';
 import Footer from './Footer';
 
-export default function PageShell({ children }) {
+export default function PageShell({ children, full = false }) {
   return (
-    <div className="flex min-h-screen flex-col bg-offwhite text-charcoal">
+    <div className="flex min-h-screen w-full flex-col bg-offwhite text-ink">
       <Navbar />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+      <main className={full ? 'w-full flex-1' : 'wrap w-full flex-1'}>{children}</main>
       <Footer />
     </div>
   );

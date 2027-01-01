@@ -39,7 +39,7 @@ export default function RatingForm({ sessionId, onSubmitted }) {
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           placeholder="Optional feedback for your teacher"
-          className="w-full rounded-control border border-charcoal/25 bg-offwhite px-3 py-2 text-sm text-charcoal placeholder:text-charcoal/40 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+          className="w-full rounded-control border border-charcoal/25 bg-card px-3 py-2 text-sm text-charcoal placeholder:text-charcoal/40 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
         />
         <p className="text-right text-xs text-charcoal/60">{comment.length}/500</p>
       </div>

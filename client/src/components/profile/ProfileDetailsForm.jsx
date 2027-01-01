@@ -188,7 +188,7 @@ export default function ProfileDetailsForm({ user, onSaved }) {
   const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <section className="overflow-hidden rounded-card border border-charcoal/15 bg-offwhite">
+    <section className="overflow-hidden rounded-card border border-charcoal/15 bg-card">
       <div className="bg-charcoal px-6 py-5 text-offwhite">
         <h2 className="text-lg font-semibold">Profile</h2>
         <p className="mt-1 text-xs text-offwhite/80">

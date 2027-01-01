@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import useAuth from '../../hooks/useAuth';
-import Button from '../common/Button';
+import HeaderSearch from './HeaderSearch';
+import ProfileMenu from './ProfileMenu';
 
 const POLL_INTERVAL_MS = 60000;
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const dropdownRef = useRef(null);
 
   const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -28,13 +31,9 @@ export default function Navbar() {
       setNotifications(data.notifications || []);
       setUnreadCount(typeof data.unreadCount === 'number' ? data.unreadCount : 0);
     } catch {
-      if (!silent) {
-        setError('Could not load notifications.');
-      }
+      if (!silent) setError('Could not load notifications.');
     } finally {
-      if (!silent) {
-        setLoading(false);
-      }
+      if (!silent) setLoading(false);
     }
   }, [user]);
 
@@ -68,9 +67,7 @@ export default function Navbar() {
   const handleToggle = () => {
     const nextOpen = !open;
     setOpen(nextOpen);
-    if (nextOpen) {
-      fetchNotifications();
-    }
+    if (nextOpen) fetchNotifications();
   };
 
   const handleNotificationClick = async (notification) => {
@@ -78,13 +75,11 @@ export default function Navbar() {
       try {
         await api.post(`/notifications/${notification._id}/read`);
         setNotifications((prev) =>
-          prev.map((item) =>
-            item._id === notification._id ? { ...item, read: true } : item
-          )
+          prev.map((item) => (item._id === notification._id ? { ...item, read: true } : item))
         );
         setUnreadCount((prev) => Math.max(0, prev - 1));
       } catch {
-        // Keep UI usable even if mark-as-read fails temporarily
+        // keep the list usable if mark-as-read fails
       }
     }
 
@@ -95,18 +90,20 @@ export default function Navbar() {
   };
 
   const handleLogout = async () => {
+    setMobileOpen(false);
     await logout();
     navigate('/login', { replace: true });
   };
 
   return (
-    <header className="bg-charcoal text-offwhite">
-      <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <Link to="/" className="text-lg font-semibold tracking-tight text-offwhite">
-          SkillXchange
-        </Link>
+    <header className="site">
+      <div className="site__in">
+        <Link to="/" className="wordmark">skillxchange</Link>
 
-        <div className="flex items-center gap-4 text-sm">
+        {user || location.pathname !== '/' ? <HeaderSearch /> : <span aria-hidden="true" />}
+
+        <div className="site__cta">
+
           {user ? (
             <>
               <div className="relative" ref={dropdownRef}>
@@ -115,85 +112,57 @@ export default function Navbar() {
                   onClick={handleToggle}
                   aria-label="Notifications"
                   aria-expanded={open}
-                  className="relative flex h-9 w-9 items-center justify-center rounded-full text-offwhite/85 transition hover:bg-offwhite/10 hover:text-offwhite focus:outline-none focus:ring-2 focus:ring-accent"
+                  className="bell"
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-5 w-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={1.8}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-                    />
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M18 8.6a6 6 0 1 0-12 0c0 6.4-2.6 8.2-2.6 8.2h17.2S18 15 18 8.6z" />
+                    <path d="M13.7 20.6a2 2 0 0 1-3.4 0" />
                   </svg>
-                  {unreadCount > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-white">
-                      {unreadCount > 99 ? '99+' : unreadCount}
-                    </span>
-                  )}
+                  {unreadCount > 0 && <i />}
                 </button>
 
                 {open && (
-                  <div className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-charcoal/15 bg-white text-charcoal shadow-lg">
-                    <div className="flex items-center justify-between border-b border-charcoal/10 px-4 py-2.5">
-                      <span className="text-sm font-semibold">Notifications</span>
+                  <div className="panel" style={{ width: 320 }}>
+                    <div className="panel__head">
+                      <span className="mono">notifications</span>
                       {unreadCount > 0 && (
-                        <span className="text-xs text-charcoal/60">
-                          {unreadCount} unread
-                        </span>
+                        <span className="mono" style={{ color: 'var(--accent)' }}>{unreadCount} unread</span>
                       )}
                     </div>
 
-                    <div className="max-h-80 overflow-y-auto">
+                    <div style={{ maxHeight: 300, overflowY: 'auto' }}>
                       {loading && notifications.length === 0 ? (
-                        <p className="px-4 py-6 text-center text-xs text-charcoal/60">
-                          Loading notifications...
-                        </p>
+                        <p className="mono panel__empty">loading</p>
                       ) : error ? (
-                        <p className="px-4 py-6 text-center text-xs text-red-600">
-                          {error}
-                        </p>
+                        <p className="mono panel__empty" style={{ color: 'var(--accent)' }}>{error}</p>
                       ) : notifications.length === 0 ? (
-                        <p className="px-4 py-6 text-center text-xs text-charcoal/60">
-                          No notifications yet.
-                        </p>
+                        <p className="mono panel__empty">no notifications yet</p>
                       ) : (
-                        <ul className="divide-y divide-charcoal/10">
+                        <ul>
                           {notifications.map((item) => (
-                            <li key={item._id}>
+                            <li key={item._id} style={{ borderBottom: '1px solid var(--line)' }}>
                               <button
                                 type="button"
                                 onClick={() => handleNotificationClick(item)}
-                                className={`flex w-full items-start gap-2.5 px-4 py-3 text-left transition hover:bg-charcoal/5 ${
-                                  item.read ? 'bg-white' : 'bg-accent/5'
-                                }`}
+                                className="panel__row"
                               >
                                 <span
-                                  className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                                    item.read ? 'bg-transparent' : 'bg-accent'
-                                  }`}
+                                  className="panel__dot"
+                                  style={{ background: item.read ? 'transparent' : 'var(--accent)' }}
                                 />
-                                <div className="min-w-0 flex-1">
-                                  <p
-                                    className={`text-xs leading-snug ${
-                                      item.read
-                                        ? 'font-normal text-charcoal/75'
-                                        : 'font-semibold text-charcoal'
-                                    }`}
+                                <span className="min-w-0 flex-1">
+                                  <span
+                                    className="block"
+                                    style={{ fontSize: 14, lineHeight: 1.45, fontWeight: item.read ? 400 : 700 }}
                                   >
                                     {item.message}
-                                  </p>
+                                  </span>
                                   {item.createdAt && (
-                                    <p className="mt-1 text-[11px] text-charcoal/50">
+                                    <span className="mono" style={{ display: 'block', marginTop: 5, fontSize: 9 }}>
                                       {new Date(item.createdAt).toLocaleString()}
-                                    </p>
+                                    </span>
                                   )}
-                                </div>
+                                </span>
                               </button>
                             </li>
                           ))}
@@ -204,32 +173,38 @@ export default function Navbar() {
                 )}
               </div>
 
-              <Link to="/dashboard" className="text-offwhite/80 hover:text-offwhite">
-                {user.name}
-              </Link>
-              <Button
-                variant="outline"
-                onClick={handleLogout}
-                className="border-offwhite/30 text-offwhite hover:bg-offwhite/10"
-              >
-                Logout
-              </Button>
+              <ProfileMenu />
             </>
           ) : (
             <>
-              <Link to="/login" className="text-offwhite/80 hover:text-offwhite">
-                Login
-              </Link>
-              <Link
-                to="/register"
-                className="rounded-control bg-accent px-4 py-2 font-semibold text-offwhite hover:opacity-90"
-              >
-                Register
-              </Link>
+              <Link to="/login" className="mono loginlink" style={{ letterSpacing: '.16em' }}>log in</Link>
+              <Link to="/register" className="pill pill--solid pill--sm">sign up</Link>
             </>
           )}
+
+          {user && (
+            <button
+              type="button"
+              className="burger"
+              aria-label="Menu"
+              onClick={() => setMobileOpen((v) => !v)}
+            >
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <path d="M0 1h16M0 6h16M0 11h16" />
+              </svg>
+            </button>
+          )}
         </div>
-      </nav>
+      </div>
+
+      {mobileOpen && user && (
+        <div className="burger__panel">
+          <Link to="/search" onClick={() => setMobileOpen(false)}>find a skill</Link>
+          <Link to="/dashboard" onClick={() => setMobileOpen(false)}>dashboard</Link>
+          <Link to="/sessions" onClick={() => setMobileOpen(false)}>sessions</Link>
+          <button type="button" onClick={handleLogout}>log out</button>
+        </div>
+      )}
     </header>
   );
 }

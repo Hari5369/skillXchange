@@ -19,7 +19,8 @@ export default function Avatar({ src, name = '', size = 'md', className = '' }) 
       <img
         src={src}
         alt={name ? `${name} profile photo` : 'Profile photo'}
-        className={`${sizeClass} shrink-0 rounded-full border border-charcoal/10 object-cover ${className}`}
+        className={`${sizeClass} shrink-0 rounded-full object-cover ${className}`}
+        style={{ border: '1px solid var(--line-2)' }}
       />
     );
   }
@@ -28,7 +29,8 @@ export default function Avatar({ src, name = '', size = 'md', className = '' }) 
     <div
       role="img"
       aria-label={name ? `${name} default profile photo` : 'Default profile photo'}
-      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-offwhite ${className}`}
+      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full font-display font-extrabold ${className}`}
+      style={{ background: 'var(--plum)', color: 'var(--cream)' }}
     >
       {initialsOf(name)}
     </div>

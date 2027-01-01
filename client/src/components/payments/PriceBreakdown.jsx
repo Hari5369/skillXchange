@@ -10,29 +10,29 @@ export default function PriceBreakdown({
   const finalTotal = total ?? Math.max(0, basePrice - boostAmount - discountAmount);
 
   return (
-    <div className="space-y-2 border-t border-charcoal/15 pt-3 text-sm">
-      <div className="flex justify-between text-charcoal/80">
+    <div className="breakdown">
+      <div className="brow">
         <span>Base price</span>
-        <span>{formatINR(basePrice)}</span>
+        <b>{formatINR(basePrice)}</b>
       </div>
 
       {boostAmount > 0 && (
-        <div className="flex justify-between text-charcoal/80">
+        <div className="brow">
           <span>New teacher boost</span>
-          <span>-{formatINR(boostAmount)}</span>
+          <b>-{formatINR(boostAmount)}</b>
         </div>
       )}
 
       {discountAmount > 0 && (
-        <div className="flex justify-between text-charcoal/80">
+        <div className="brow">
           <span>Learner discount{discountPercent ? ` (${discountPercent}%)` : ''}</span>
-          <span>-{formatINR(discountAmount)}</span>
+          <b>-{formatINR(discountAmount)}</b>
         </div>
       )}
 
-      <div className="flex justify-between border-t border-charcoal/15 pt-2 font-semibold text-charcoal">
+      <div className="brow brow--total">
         <span>Total</span>
-        <span>{formatINR(finalTotal)}</span>
+        <b>{formatINR(finalTotal)}</b>
       </div>
     </div>
   );

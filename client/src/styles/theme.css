@@ -1,10 +1,21 @@
+/* SkillXchange theme tokens — plum + cream editorial system */
 :root {
-  --charcoal: #1C1C1C;
-  --offwhite: #F5F3EE;
-  --accent: #2F6F62;
+  /* palette */
+  --page: #F5EDE0;
+  --card: #FFFFFF;
+  --plum: #3B1B36;
+  --plum-deep: #2A1226;
+  --ink: #241322;
+  --muted: #6B5468;
+  --accent: #4E2547;
+  --cream: #F7F0E6;
 
-  --radius-control: 8px;
-  --radius-card: 12px;
+  /* aliases kept so existing utility classes keep working */
+  --charcoal: var(--plum);
+  --offwhite: var(--page);
+
+  --radius-control: 10px;
+  --radius-card: 22px;
 
   --space-1: 4px;
   --space-2: 8px;

@@ -63,16 +63,21 @@ export default function Login() {
   };
 
   return (
-    <PageShell>
-      <div className="mx-auto max-w-md overflow-hidden rounded-card border border-charcoal/15 bg-offwhite">
-        <div className="bg-charcoal px-6 py-5 text-offwhite">
-          <h1 className="text-xl font-semibold">Sign in</h1>
-          <p className="mt-1 text-xs text-offwhite/80">Welcome back to SkillXchange</p>
-        </div>
+    <PageShell full>
+      <div className="split">
+        <aside className="split__media">
+          <figure className="split__photo">
+            <img src="/img/desk.jpg" alt="A desk with an open laptop, a stack of plum notebooks and an open notebook" width="512" height="316" />
+          </figure>
+        </aside>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-6">
-          {error && <p className="text-sm font-semibold text-charcoal">{error}</p>}
+        <section className="split__form">
+          <div className="split__in">
+            <span className="rule" />
+            <span className="eyebrow">account</span>
+            <h1>Sign <em>in.</em></h1>
 
+        <form className="formcard" onSubmit={handleSubmit}>
           <Select
             id="role"
             name="role"
@@ -107,17 +112,18 @@ export default function Login() {
             </Link>
           </div>
 
+          {error && <p className="mono" style={{ marginTop: 14, color: 'var(--accent)' }}>{error}</p>}
+
           <Button type="submit" loading={submitting} className="w-full">
             Sign in
           </Button>
 
-          <p className="text-center text-xs text-charcoal/70">
-            New here?{' '}
-            <Link to="/register" className="font-semibold text-charcoal underline">
-              Create an account
-            </Link>
+          <p className="alt">
+            New here? <Link to="/register">create an account</Link>
           </p>
         </form>
+          </div>
+        </section>
       </div>
     </PageShell>
   );

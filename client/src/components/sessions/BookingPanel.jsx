@@ -7,43 +7,30 @@ export default function BookingPanel({ skill, teacher, price, selectedSlot, onCo
   const isBoosted = (price?.effectivePrice ?? 0) < (price?.basePrice ?? 0);
 
   return (
-    <aside className="sticky top-6 space-y-4 rounded-card border border-charcoal/20 bg-offwhite p-5">
-      <h2 className="text-base font-semibold text-charcoal">Booking summary</h2>
-
-      <div className="space-y-1 text-sm text-charcoal/80">
-        <p className="font-semibold text-charcoal">{skill?.name}</p>
-        <p>Teacher: {teacher?.name}</p>
-        <p>Duration: {formatDuration(skill?.durationMinutes)}</p>
-        <p>
-          Slot:{' '}
-          {selectedSlot ? (
-            <span className="font-semibold text-charcoal">{formatDateTime(selectedSlot.startAt)}</span>
-          ) : (
-            'Pick a date and time'
-          )}
-        </p>
-      </div>
-
-      <div className="border-t border-charcoal/15 pt-3">
-        <div className="flex items-baseline justify-between">
-          <span className="text-sm text-charcoal/70">Total</span>
-          <div className="flex items-baseline gap-2">
-            <span className="text-lg font-semibold text-charcoal">₹{effectiveRupees}</span>
-            {isBoosted && (
-              <span className="text-xs text-charcoal/50 line-through">₹{baseRupees}</span>
-            )}
-          </div>
+    <aside className="book">
+      <div className="book__top">
+        <div>
+          <b>{skill?.name}</b>
+          <span>{teacher?.name} · {formatDuration(skill?.durationMinutes)}</span>
+        </div>
+        <div className="price">
+          ₹{effectiveRupees}
+          <small>{isBoosted ? `was ₹${baseRupees}` : 'total'}</small>
         </div>
       </div>
 
-      {error && <p className="text-xs font-semibold text-charcoal">{error}</p>}
+      <div style={{ marginTop: 16 }}>
+        <span className="mono" style={{ fontSize: 9.5 }}>slot</span>
+        <p style={{ marginTop: 6, fontSize: 16, fontWeight: 700, letterSpacing: '-.02em' }}>
+          {selectedSlot ? formatDateTime(selectedSlot.startAt) : 'Pick a date and time'}
+        </p>
+      </div>
 
-      <Button
-        onClick={onConfirm}
-        disabled={!selectedSlot}
-        loading={loading}
-        className="w-full"
-      >
+      {error && (
+        <p className="mono" style={{ marginTop: 14, color: 'var(--accent)' }}>{error}</p>
+      )}
+
+      <Button onClick={onConfirm} disabled={!selectedSlot} loading={loading} className="w-full" style={{ marginTop: 18 }}>
         Continue
       </Button>
     </aside>

@@ -347,7 +347,7 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
   }
 
   return (
-    <div className="rounded-card border border-charcoal/15 bg-offwhite p-5 space-y-4">
+    <div className="rounded-card border border-charcoal/15 bg-card p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-charcoal">Private E2EE Video Call</h2>
@@ -362,7 +362,7 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
         )}
       </div>
 
-      {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+      {error && <p className="text-xs font-semibold text-accent">{error}</p>}
 
       {phase === 'idle' || phase === 'error' ? (
         <Button onClick={handleStartCall}>Join E2EE Video Call</Button>
