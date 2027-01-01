@@ -123,7 +123,7 @@ export default function Profile() {
         )}
 
         {loading ? (
-          <p className="text-sm text-charcoal/70">Loading profile...</p>
+          <p className="text-sm text-muted">Loading profile...</p>
         ) : (
           <div className="grid gap-8 lg:grid-cols-3">
             <div className="space-y-4 lg:col-span-2">
@@ -169,7 +169,7 @@ export default function Profile() {
             </div>
 
             <div className="space-y-4">
-              <h2 className="text-lg font-semibold text-charcoal">Skills you want to learn</h2>
+              <h2 className="text-lg font-semibold text-ink">Skills you want to learn</h2>
               <form onSubmit={handleAddTag} className="flex items-start gap-2">
                 <div className="flex-1">
                   <Input
@@ -187,7 +187,7 @@ export default function Profile() {
               </form>
 
               {learnTags.length === 0 ? (
-                <p className="text-sm text-charcoal/60">No learn tags yet.</p>
+                <p className="text-sm text-muted">No learn tags yet.</p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {learnTags.map((tag) => (

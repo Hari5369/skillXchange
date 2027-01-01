@@ -4,6 +4,7 @@ import api from '../../api/axios';
 import useAuth from '../../hooks/useAuth';
 import HeaderSearch from './HeaderSearch';
 import ProfileMenu from './ProfileMenu';
+import ThemeToggle from '../common/ThemeToggle';
 
 const POLL_INTERVAL_MS = 60000;
 
@@ -106,6 +107,7 @@ export default function Navbar() {
         {user || !NO_SEARCH.has(location.pathname) ? <HeaderSearch /> : <span aria-hidden="true" />}
 
         <div className="site__cta">
+          <ThemeToggle />
 
           {user ? (
             <>

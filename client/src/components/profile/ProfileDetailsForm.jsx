@@ -189,9 +189,9 @@ export default function ProfileDetailsForm({ user, onSaved }) {
 
   return (
     <section className="overflow-hidden rounded-card border border-charcoal/15 bg-card">
-      <div className="bg-charcoal px-6 py-5 text-offwhite">
-        <h2 className="text-lg font-semibold">Profile</h2>
-        <p className="mt-1 text-xs text-offwhite/80">
+      <div className="bg-charcoal px-6 py-5 text-white">
+        <h2 className="text-lg font-semibold text-white">Profile</h2>
+        <p className="mt-1 text-xs text-white/80">
           Add your details once. Only your photo, username and year of study show on your public profile.
         </p>
       </div>
@@ -210,10 +210,10 @@ export default function ProfileDetailsForm({ user, onSaved }) {
                 </Button>
               )}
             </div>
-            <p className="text-xs text-charcoal/60">
+            <p className="text-xs text-muted">
               PNG, JPG or WebP up to 2 MB. Without a photo we show your initials.
             </p>
-            {fields.avatar && <p className="text-xs font-semibold text-charcoal">{fields.avatar}</p>}
+            {fields.avatar && <p className="text-xs font-semibold text-ink">{fields.avatar}</p>}
             <input
               ref={fileRef}
               id="profile-photo"
@@ -256,7 +256,7 @@ export default function ProfileDetailsForm({ user, onSaved }) {
               readOnly
               className="cursor-not-allowed bg-charcoal/5"
             />
-            <p className="text-xs text-charcoal/55">This is your sign-in email.</p>
+            <p className="text-xs text-muted">This is your sign-in email.</p>
           </div>
 
           <Input
@@ -302,7 +302,7 @@ export default function ProfileDetailsForm({ user, onSaved }) {
           />
         </div>
 
-        {formError && <p className="text-sm font-semibold text-charcoal">{formError}</p>}
+        {formError && <p className="text-sm font-semibold text-ink">{formError}</p>}
 
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" loading={saving}>
