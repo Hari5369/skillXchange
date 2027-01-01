@@ -34,14 +34,14 @@ const TEAR = (() => {
   };
 
   const edge = [];
-  const steps = 46;
+  const steps = 22;
   let y = 0;
   for (let i = 0; i <= steps; i += 1) {
     const bite = rnd();
-    const amp = bite > 0.86 ? 6.5 : bite > 0.55 ? 3.2 : 1.4;
-    const j = (rnd() - 0.5) * 2 * amp;
+    const amp = bite > 0.82 ? 4.6 : bite > 0.5 ? 2.1 : 0.7;
+    const j = (rnd() - 0.5) * 2 * amp + Math.sin(i / 2.6) * 1.6;
     edge.push(`calc(var(--w, 0) * 100% + ${j.toFixed(2)}%) ${y.toFixed(2)}%`);
-    y += 100 / steps + (rnd() - 0.5) * 1.2;
+    y += 100 / steps + (rnd() - 0.5) * 0.7;
   }
 
   return `polygon(${edge.join(', ')}, 100% 100%, 100% 0)`;
@@ -154,9 +154,11 @@ export default function Home() {
       frame = 0;
       const rect = stage.getBoundingClientRect();
       const travel = Math.max(1, rect.height - window.innerHeight);
-      const progress = Math.min(1, Math.max(0, -rect.top / travel));
+      // progress starts the moment the card pins, not when the section top hits the viewport
+      const pinTop = parseFloat(getComputedStyle(loop).top) || 0;
+      const progress = Math.min(1, Math.max(0, (pinTop - rect.top) / travel));
       loop.style.setProperty('--p', progress.toFixed(3));
-      loop.style.setProperty('--w', (Math.min(1, Math.max(0, (progress - 0.22) / 0.36)) * 1.1).toFixed(3));
+      loop.style.setProperty('--w', (Math.min(1, Math.max(0, (progress - 0.06) / 0.62)) * 1.06).toFixed(3));
     };
 
     const onScroll = () => {
@@ -188,7 +190,7 @@ export default function Home() {
       const cards = stack.querySelectorAll('.browsecard');
       if (!cards.length) return;
 
-      if (reduced.matches || cards.length < 2) {
+      if (cards.length < 2) {
         stack.style.removeProperty('--top');
         tail.style.height = '0px';
         return;
@@ -313,7 +315,7 @@ export default function Home() {
                 <li
                   key={step.n}
                   className="loop__step"
-                  style={{ '--s': (0.58 + i * 0.05).toFixed(2) }}
+                  style={{ '--s': (0.46 + i * 0.045).toFixed(2) }}
                 >
                   <span className="loop__n">{step.n}</span>
                   <span className="loop__t">{step.t}</span>
