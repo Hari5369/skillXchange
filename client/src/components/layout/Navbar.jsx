@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import useAuth from '../../hooks/useAuth';
 import HeaderSearch from './HeaderSearch';
@@ -10,6 +10,7 @@ const POLL_INTERVAL_MS = 60000;
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const dropdownRef = useRef(null);
 
   const [open, setOpen] = useState(false);
@@ -99,7 +100,7 @@ export default function Navbar() {
       <div className="site__in">
         <Link to="/" className="wordmark">skillxchange</Link>
 
-        <HeaderSearch />
+        {user || location.pathname !== '/' ? <HeaderSearch /> : <span aria-hidden="true" />}
 
         <div className="site__cta">
 
