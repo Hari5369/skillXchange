@@ -375,8 +375,8 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
       )}
 
       {phase === 'verifying' && (
-        <div className="rounded-lg border border-charcoal/20 bg-white p-4 space-y-3">
-          <p className="text-xs font-semibold text-charcoal">
+        <div className="rounded-lg border border-line bg-card p-4 space-y-3">
+          <p className="text-xs font-semibold text-ink">
             Compare this 15-character safety number with your {peerRole} out-of-band:
           </p>
           <p className="font-mono text-lg font-bold tracking-widest text-charcoal">
@@ -436,8 +436,8 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
             </Button>
           </div>
 
-          <div className="rounded-lg border border-charcoal/15 bg-white p-3 space-y-2">
-            <p className="text-xs font-semibold text-charcoal">Ephemeral In-Call Chat</p>
+          <div className="rounded-lg border border-line bg-card p-3 space-y-2">
+            <p className="text-xs font-semibold text-ink">Ephemeral In-Call Chat</p>
             <div className="max-h-32 overflow-y-auto space-y-1 text-xs">
               {messages.length === 0 ? (
                 <p className="text-charcoal/50">No messages yet.</p>

@@ -126,7 +126,7 @@ function ClockIcon() {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      className="h-5 w-5 text-slate-900"
+      className="h-5 w-5 text-ink"
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -315,14 +315,14 @@ export default function WeeklyAvailabilityPlanner({
   const displaySuccess = !localError && message.type === 'success' ? message.text : '';
 
   return (
-    <div className="w-full rounded-2xl bg-white p-6 text-slate-900 shadow-sm sm:p-8">
+    <div className="w-full rounded-2xl bg-card p-6 text-ink shadow-sm sm:p-8 border border-line">
       <div className="mx-auto max-w-3xl">
         <div className="mb-6">
           <div className="flex items-center gap-2.5">
             <ClockIcon />
-            <h2 className="text-xl font-bold text-slate-900">Weekly Availability</h2>
+            <h2 className="text-xl font-bold text-ink">Weekly Availability</h2>
           </div>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted">
             Set your available days and working hours for each day of the week
           </p>
         </div>
@@ -349,30 +349,30 @@ export default function WeeklyAvailabilityPlanner({
                       aria-label={`Toggle ${label}`}
                       onClick={() => handleToggleDay(dayOfWeek, !entry.enabled)}
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                        entry.enabled ? 'bg-slate-900' : 'bg-slate-300'
+                        entry.enabled ? 'bg-plum' : 'bg-muted/30'
                       }`}
                     >
                       <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform ${
                           entry.enabled ? 'translate-x-6' : 'translate-x-1'
                         }`}
                       />
                     </button>
-                    <span className="text-sm font-medium text-slate-900">{label}</span>
+                    <span className="text-sm font-medium text-ink">{label}</span>
                   </div>
 
                   {!entry.enabled ? (
                     <div className="flex items-center pt-1">
-                      <span className="text-xs font-medium text-slate-400">Day Off</span>
+                      <span className="text-xs font-medium text-muted">Day Off</span>
                     </div>
                   ) : (
                     <div className="flex-1 space-y-2">
                       {periods.map((period, idx) => (
                         <div
                           key={idx}
-                          className="flex flex-wrap items-center gap-2.5 text-sm text-slate-600 sm:flex-nowrap"
+                          className="flex flex-wrap items-center gap-2.5 text-sm text-muted sm:flex-nowrap"
                         >
-                          <span className="text-xs text-slate-500">From:</span>
+                          <span className="text-xs text-muted">From:</span>
                           <input
                             type="time"
                             aria-label={`${label} period ${idx + 1} start time`}
@@ -380,10 +380,10 @@ export default function WeeklyAvailabilityPlanner({
                             onChange={(e) =>
                               handlePeriodChange(dayOfWeek, idx, 'startTime', e.target.value)
                             }
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+                            className="rounded-lg border border-line bg-offwhite px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                           />
-                          <span className="text-slate-400">-</span>
-                          <span className="text-xs text-slate-500">To:</span>
+                          <span className="text-muted">-</span>
+                          <span className="text-xs text-muted">To:</span>
                           <input
                             type="time"
                             aria-label={`${label} period ${idx + 1} end time`}
@@ -391,7 +391,7 @@ export default function WeeklyAvailabilityPlanner({
                             onChange={(e) =>
                               handlePeriodChange(dayOfWeek, idx, 'endTime', e.target.value)
                             }
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+                            className="rounded-lg border border-line bg-offwhite px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                           />
 
                           {idx === 0 ? (
@@ -400,7 +400,7 @@ export default function WeeklyAvailabilityPlanner({
                               onClick={() => handleAddPeriod(dayOfWeek)}
                               title="Add Another Time Period"
                               aria-label={`Add Another Time Period for ${label}`}
-                              className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100"
+                              className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-ink hover:bg-offwhite"
                             >
                               <PlusIcon />
                             </button>
@@ -418,21 +418,21 @@ export default function WeeklyAvailabilityPlanner({
                         </div>
                       ))}
 
-                      <div className="flex flex-wrap items-center gap-3 pt-0.5 text-[11px] text-slate-400">
+                      <div className="flex flex-wrap items-center gap-3 pt-0.5 text-[11px] text-muted">
                         <button
                           type="button"
                           onClick={() => {
                             setCopySourceDay(isCopying ? null : dayOfWeek);
                             setCopyTargets([]);
                           }}
-                          className="hover:text-slate-700"
+                          className="hover:text-ink"
                         >
                           Copy to days
                         </button>
                         <button
                           type="button"
                           onClick={() => handleApplyToWeekdays(entry, label)}
-                          className="hover:text-slate-700"
+                          className="hover:text-ink"
                         >
                           Apply to Mon–Fri
                         </button>
@@ -449,15 +449,15 @@ export default function WeeklyAvailabilityPlanner({
                 </div>
 
                 {isCopying && (
-                  <div className="ml-0 rounded-md border border-slate-200 bg-slate-50 p-2.5 space-y-2 sm:ml-[171px]">
-                    <p className="text-xs font-medium text-slate-700">
+                  <div className="ml-0 rounded-md border border-line bg-offwhite p-2.5 space-y-2 sm:ml-[171px]">
+                    <p className="text-xs font-medium text-ink">
                       Copy {label}'s schedule to:
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {PLANNER_WEEKDAYS.filter((d) => d.dayOfWeek !== dayOfWeek).map((d) => (
                         <label
                           key={d.dayOfWeek}
-                          className="flex items-center gap-1 text-xs text-slate-700 cursor-pointer"
+                          className="flex items-center gap-1 text-xs text-ink cursor-pointer"
                         >
                           <input
                             type="checkbox"
@@ -478,14 +478,14 @@ export default function WeeklyAvailabilityPlanner({
                       <button
                         type="button"
                         onClick={() => handleConfirmCopy(entry)}
-                        className="rounded bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white"
+                        className="rounded bg-plum px-2.5 py-1 text-xs font-semibold text-cream"
                       >
                         Apply copy
                       </button>
                       <button
                         type="button"
                         onClick={() => setCopySourceDay(null)}
-                        className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700"
+                        className="rounded border border-line bg-card px-2.5 py-1 text-xs text-ink"
                       >
                         Cancel
                       </button>

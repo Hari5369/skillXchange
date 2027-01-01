@@ -25,3 +25,70 @@
   --space-8: 32px;
   --space-12: 48px;
 }
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #140C13;
+  --card: #1F141D;
+  --plum: #3B1B36;
+  --plum-deep: #2A1226;
+  --ink: #F5EDE0;
+  --muted: #B89FB4;
+  --accent: #D49BC8;
+  --cream: #F7F0E6;
+  --cream-65: rgba(247, 240, 230, 0.72);
+  --line: rgba(245, 237, 224, 0.14);
+  --line-2: rgba(245, 237, 224, 0.24);
+}
+
+html[data-theme='dark'] header.site,
+html[data-theme='dark'] .bar {
+  background: rgba(20, 12, 19, 0.88);
+}
+
+html[data-theme='dark'] .sform input::placeholder {
+  color: rgba(184, 159, 180, 0.7);
+}
+
+html[data-theme='dark'] .slot2--off {
+  color: rgba(245, 237, 224, 0.35);
+  background: rgba(245, 237, 224, 0.06);
+}
+
+html[data-theme='dark'] .legend i.b {
+  background: rgba(245, 237, 224, 0.08);
+}
+
+html[data-theme='dark'] input,
+html[data-theme='dark'] select,
+html[data-theme='dark'] textarea {
+  color-scheme: dark;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.theme-toggle__icon {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-toggle__icon--dark {
+  transform: rotate(180deg) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle__icon {
+    transition: none;
+  }
+}
