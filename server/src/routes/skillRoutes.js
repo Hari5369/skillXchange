@@ -30,6 +30,7 @@ const updateSkillSchema = {
   level: { required: false, type: 'string' },
   basePrice: { required: false, type: 'number' },
   durationMinutes: { required: false, type: 'number' },
+  isActive: { required: false, type: 'boolean' },
 };
 
 router.use(protect);

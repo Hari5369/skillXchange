@@ -3,7 +3,7 @@ import Badge from '../common/Badge';
 import Button from '../common/Button';
 import { formatDuration } from '../../utils/format';
 
-export default function SkillCard({ skill, teacher, price, to, bookTo, onEdit, onDeactivate }) {
+export default function SkillCard({ skill, teacher, price, to, bookTo, onEdit, onDeactivate, onActivate }) {
   const basePaise = price?.basePrice ?? skill.basePrice ?? 0;
   const effectivePaise = price?.effectivePrice ?? basePaise;
   const isNewTeacher = Boolean(price?.isNewTeacher);
@@ -63,6 +63,9 @@ export default function SkillCard({ skill, teacher, price, to, bookTo, onEdit, o
           )}
           {onDeactivate && skill.isActive && (
             <Button variant="ghost" onClick={() => onDeactivate(skill)}>deactivate</Button>
+          )}
+          {onActivate && !skill.isActive && (
+            <Button variant="outline" onClick={() => onActivate(skill)}>activate</Button>
           )}
         </div>
       </div>
