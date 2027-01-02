@@ -466,36 +466,15 @@ After running `npm run seed` in `server/`, these demo accounts are available (pa
 ## Status
 
 **Active development — the project has moved beyond the planning stage.** The core SkillXchange application is implemented, and the team is continuing to improve the booking experience, availability management, session workflows, and reliability through focused issues and pull requests.
+## Status Update
 
-### Implemented milestones
+- Developing a peer-to-peer skill exchange platform for students.
+- Implementing core features such as user authentication, profiles, skill discovery, and session scheduling.
+- Improving password recovery and account security.
+- Enhancing the notification system and user communication.
+- Improving UI responsiveness and cross-device compatibility.
+- Fixing bugs and strengthening application stability.
+- Continuously refining the overall user experience.
 
-- Project foundation with the React/Vite frontend, Express backend, MongoDB/Mongoose data layer, and authentication.
-- Student profiles and skill discovery, including search filters, sorting, and pagination.
-- Session booking and management, including a dedicated **My Sessions** view and dashboard preview.
-- Weekly teacher availability, including a multi-period weekly planner and availability discovery in booking flows.
-- Session notifications and improved authenticated navigation.
-- Backend fixes for session handling and future availability-slot status.
-- Continued UI, routing, and deployment improvements across the project.
-
-### Recent merged contributions
-
-The following pull requests from the `Hari5369` fork have been merged into the upstream `main` branch:
-
-| PR | Contribution |
-|----|--------------|
-| [#22](https://github.com/anshika1179/skillXchange/pull/22) | Weekly teacher availability configuration |
-| [#24](https://github.com/anshika1179/skillXchange/pull/24) | Backend user-session fix and footer text |
-| [#27](https://github.com/anshika1179/skillXchange/pull/27) | Notification system |
-| [#28](https://github.com/anshika1179/skillXchange/pull/28) | Skill search filters, sorting, and pagination |
-| [#29](https://github.com/anshika1179/skillXchange/pull/29) | My Sessions page and dashboard preview |
-| [#32](https://github.com/anshika1179/skillXchange/pull/32) | Authentication state when navigating from the homepage |
-| [#39](https://github.com/anshika1179/skillXchange/pull/39) | Weekly multi-period availability planner |
-| [#42](https://github.com/anshika1179/skillXchange/pull/42) | Correct future availability-slot status |
-
-### Current development notes
-
-- The application is still under active development; the roadmap below remains a guide for remaining polish and enhancements rather than a claim that every item is complete.
-- Razorpay integration is for **test mode only**. No real-money transactions or live payouts are enabled.
-- New changes are developed in focused branches, validated, and submitted through pull requests for review.
-
+**Status:** Active Development 
 This README describes the current implementation direction and is updated as major milestones are merged.
