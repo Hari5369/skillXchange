@@ -57,6 +57,18 @@ function LeaveIcon() {
   );
 }
 
+function FullscreenIcon({ active }) {
+  return active ? (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+    </svg>
+  ) : (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+    </svg>
+  );
+}
+
 export default function TrialCall() {
   const [searchParams] = useSearchParams();
   const requestedSessionId = searchParams.get('sessionId') || '';
@@ -68,11 +80,13 @@ export default function TrialCall() {
   const [micEnabled, setMicEnabled] = useState(true);
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
   const [hasRemoteScreen, setHasRemoteScreen] = useState(false);
   const [hasRemoteParticipant, setHasRemoteParticipant] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
+  const containerRef = useRef(null);
   const roomRef = useRef(null);
   const localVideoRef = useRef(null);
   const localScreenRef = useRef(null);
@@ -116,6 +130,63 @@ export default function TrialCall() {
     }, 1000);
     return () => clearInterval(timer);
   }, [state]);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      setIsFullscreen(Boolean(fsEl && fsEl === containerRef.current));
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isFullscreen && !document.fullscreenElement && !document.webkitFullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isFullscreen]);
+
+  const toggleFullscreen = async () => {
+    const el = containerRef.current;
+    if (!el) return;
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen().catch(() => setIsFullscreen(false));
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else {
+        setIsFullscreen(false);
+      }
+      return;
+    }
+
+    if (isFullscreen) {
+      setIsFullscreen(false);
+      return;
+    }
+
+    if (el.requestFullscreen) {
+      try {
+        await el.requestFullscreen();
+      } catch {
+        setIsFullscreen(true);
+      }
+    } else if (el.webkitRequestFullscreen) {
+      try {
+        el.webkitRequestFullscreen();
+      } catch {
+        setIsFullscreen(true);
+      }
+    } else {
+      setIsFullscreen(true);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -307,7 +378,14 @@ export default function TrialCall() {
             </div>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl bg-zinc-950 text-white shadow-xl">
+          <div
+            ref={containerRef}
+            className={
+              isFullscreen
+                ? 'fixed inset-0 z-50 flex h-screen w-screen flex-col overflow-hidden bg-zinc-950 text-white'
+                : 'overflow-hidden rounded-2xl bg-zinc-950 text-white shadow-xl'
+            }
+          >
             {/* Top meeting bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
               <div className="flex items-center gap-3">
@@ -330,6 +408,14 @@ export default function TrialCall() {
                     {hasRemoteScreen ? 'Participant sharing screen' : 'You are sharing your screen'}
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-zinc-200 hover:bg-white/10 hover:text-white"
+                >
+                  <FullscreenIcon active={isFullscreen} />
+                  <span>{isFullscreen ? 'Exit full screen' : 'Full screen'}</span>
+                </button>
                 <Link
                   to={access.sessionId ? `/sessions/${access.sessionId}` : '/sessions'}
                   className="rounded-lg border border-white/15 px-3 py-1.5 text-zinc-300 hover:bg-white/10 hover:text-white"
@@ -346,7 +432,7 @@ export default function TrialCall() {
             )}
 
             {/* Video Stage */}
-            <div className="relative p-4">
+            <div className={isFullscreen ? 'relative flex min-h-0 flex-1 flex-col justify-center p-4' : 'relative p-4'}>
               {state !== 'connected' ? (
                 <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
                   <div className="flex h-16 w-16 items-center justify-center rounded-full bg-plum/15 text-cream">
@@ -515,6 +601,20 @@ export default function TrialCall() {
                   }`}
                 >
                   <ScreenShareIcon />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  title={isFullscreen ? 'Exit full screen' : 'Full screen'}
+                  aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
+                  className={`flex h-12 w-12 items-center justify-center rounded-full transition ${
+                    isFullscreen
+                      ? 'bg-plum text-white hover:bg-plum'
+                      : 'bg-zinc-800 text-white hover:bg-zinc-700'
+                  }`}
+                >
+                  <FullscreenIcon active={isFullscreen} />
                 </button>
 
                 <button
