@@ -39,10 +39,12 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
   const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
   const [hasRemoteScreen, setHasRemoteScreen] = useState(false);
   const [remoteConnected, setRemoteConnected] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [messages, setMessages] = useState([]);
   const [remainingMs, setRemainingMs] = useState(0);
 
+  const containerRef = useRef(null);
   const roomRef = useRef(null);
   const workerRef = useRef(null);
   const cleaningUpRef = useRef(false);
@@ -137,6 +139,64 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
       cleanupCall({ notifyLeave: false });
     };
   }, [sessionId]);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      setIsFullscreen(Boolean(fsEl && fsEl === containerRef.current));
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isFullscreen && !document.fullscreenElement && !document.webkitFullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isFullscreen]);
+
+  const handleToggleFullscreen = async () => {
+    const el = containerRef.current;
+    if (!el) return;
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen().catch(() => setIsFullscreen(false));
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else {
+        setIsFullscreen(false);
+      }
+      return;
+    }
+
+    if (isFullscreen) {
+      setIsFullscreen(false);
+      return;
+    }
+
+    if (el.requestFullscreen) {
+      try {
+        await el.requestFullscreen();
+      } catch {
+        setIsFullscreen(true);
+      }
+    } else if (el.webkitRequestFullscreen) {
+      try {
+        el.webkitRequestFullscreen();
+      } catch {
+        setIsFullscreen(true);
+      }
+    } else {
+      // CSS overlay fallback for devices without Fullscreen API (e.g. iOS Safari)
+      setIsFullscreen(true);
+    }
+  };
 
   useEffect(() => {
     if (phase !== 'connected' || !endsAt) return undefined;
@@ -514,19 +574,38 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
   }
 
   return (
-    <div className="rounded-card border border-charcoal/15 bg-card p-5 space-y-4">
+    <div
+      ref={containerRef}
+      className={
+        isFullscreen
+          ? 'fixed inset-0 z-50 flex h-screen w-screen flex-col justify-between gap-3 overflow-hidden bg-charcoal p-4 text-offwhite'
+          : 'rounded-card border border-charcoal/15 bg-card p-5 space-y-4'
+      }
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-charcoal">Private E2EE Video Call</h2>
-          <p className="text-xs text-charcoal/65">
+          <h2 className={`text-base font-semibold ${isFullscreen ? 'text-offwhite' : 'text-charcoal'}`}>
+            Private E2EE Video Call
+          </h2>
+          <p className={`text-xs ${isFullscreen ? 'text-offwhite/70' : 'text-charcoal/65'}`}>
             End-to-end encrypted peer-to-peer session (max 2 participants).
           </p>
         </div>
-        {phase === 'connected' && (
-          <span className="rounded-full bg-charcoal px-3 py-1 text-xs font-semibold text-offwhite">
-            Time left: {formatCountdown(remainingMs)}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {phase === 'connected' && (
+            <span className="rounded-full bg-charcoal px-3 py-1 text-xs font-semibold text-offwhite">
+              Time left: {formatCountdown(remainingMs)}
+            </span>
+          )}
+          <Button
+            variant="outline"
+            onClick={handleToggleFullscreen}
+            aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+            className={isFullscreen ? 'border-offwhite/40 text-offwhite hover:bg-offwhite/10' : ''}
+          >
+            {isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
+          </Button>
+        </div>
       </div>
 
       {error && <p className="text-xs font-semibold text-accent">{error}</p>}
@@ -565,14 +644,18 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
       )}
 
       {phase === 'connected' && (
-        <div className="space-y-4">
+        <div className={isFullscreen ? 'flex min-h-0 flex-1 flex-col gap-3' : 'space-y-4'}>
           {hasRemoteScreen && (
-            <div className="relative overflow-hidden rounded-lg bg-black">
+            <div className={`relative overflow-hidden rounded-lg bg-black ${isFullscreen ? 'h-1/3 shrink-0' : ''}`}>
               <video
                 ref={remoteScreenRef}
                 autoPlay
                 playsInline
-                className="aspect-video w-full object-contain"
+                className={
+                  isFullscreen
+                    ? 'h-full w-full object-contain'
+                    : 'aspect-video w-full object-contain'
+                }
               />
               <span className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[11px] font-medium text-offwhite">
                 Shared screen
@@ -580,16 +663,20 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
             </div>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="relative overflow-hidden rounded-lg bg-charcoal">
+          <div className={isFullscreen ? 'grid min-h-0 flex-1 gap-3 sm:grid-cols-2' : 'grid gap-3 sm:grid-cols-2'}>
+            <div className={`relative overflow-hidden rounded-lg bg-charcoal ${isFullscreen ? 'min-h-0' : ''}`}>
               <video
                 ref={remoteVideoRef}
                 autoPlay
                 playsInline
-                className={`aspect-video w-full object-cover ${hasRemoteVideo ? '' : 'hidden'}`}
+                className={
+                  isFullscreen
+                    ? `h-full w-full object-contain ${hasRemoteVideo ? '' : 'hidden'}`
+                    : `aspect-video w-full object-cover ${hasRemoteVideo ? '' : 'hidden'}`
+                }
               />
               {!hasRemoteVideo && (
-                <div className="flex aspect-video w-full items-center justify-center px-3 text-center text-xs text-offwhite/70">
+                <div className={`flex items-center justify-center px-3 text-center text-xs text-offwhite/70 ${isFullscreen ? 'h-full min-h-32' : 'aspect-video w-full'}`}>
                   {remoteConnected
                     ? `${peerRole || 'Peer'} camera is off`
                     : `Waiting for ${peerRole || 'peer'} to join...`}
@@ -600,16 +687,20 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
               </span>
             </div>
 
-            <div className="relative overflow-hidden rounded-lg bg-charcoal/90">
+            <div className={`relative overflow-hidden rounded-lg bg-charcoal/90 ${isFullscreen ? 'min-h-0' : ''}`}>
               <video
                 ref={localVideoRef}
                 autoPlay
                 muted
                 playsInline
-                className={`aspect-video w-full object-cover ${camEnabled && hasLocalVideo ? '' : 'hidden'}`}
+                className={
+                  isFullscreen
+                    ? `h-full w-full object-contain ${camEnabled && hasLocalVideo ? '' : 'hidden'}`
+                    : `aspect-video w-full object-cover ${camEnabled && hasLocalVideo ? '' : 'hidden'}`
+                }
               />
               {(!camEnabled || !hasLocalVideo) && (
-                <div className="flex aspect-video w-full items-center justify-center px-3 text-center text-xs text-offwhite/70">
+                <div className={`flex items-center justify-center px-3 text-center text-xs text-offwhite/70 ${isFullscreen ? 'h-full min-h-32' : 'aspect-video w-full'}`}>
                   {camEnabled ? 'Starting camera preview...' : 'Camera is off'}
                 </div>
               )}

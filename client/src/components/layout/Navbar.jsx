@@ -5,6 +5,7 @@ import useAuth from '../../hooks/useAuth';
 import HeaderSearch from './HeaderSearch';
 import ProfileMenu from './ProfileMenu';
 import ThemeToggle from '../common/ThemeToggle';
+import { useTheme } from '../../context/ThemeContext';
 
 const POLL_INTERVAL_MS = 60000;
 
@@ -13,6 +14,7 @@ const NO_SEARCH = new Set(['/', '/login', '/register', '/forgot-password', '/res
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { isDark } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const dropdownRef = useRef(null);
@@ -104,7 +106,7 @@ export default function Navbar() {
       <div className="site__in">
         <Link to="/" className="wordmark">
           <img
-            src="/img/skillxchange-wordmark.png"
+            src={isDark ? '/img/skillxchange-wordmark-dark.png' : '/img/skillxchange-wordmark.png'}
             alt="skillXchange"
             width="308"
             height="92"
