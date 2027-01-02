@@ -275,4 +275,19 @@
 @media (max-width:1024px){
   .split__in .formcard .field{margin-top:16px}
   .split__in .formcard .pill{margin-top:20px}
+  .dash{grid-template-columns:1fr}
+}
+@media (max-width:768px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat{padding:18px 12px;border-right:0;border-bottom:1px solid var(--line)}
+  .stat:last-child{border-bottom:0}
+  .phead h1,.page h1{font-size:32px}
+  .block{padding:18px;border-radius:20px}
+  .earn{padding:20px;border-radius:20px}
+}
+@media (max-width:520px){
+  .stats{grid-template-columns:1fr}
+  .sess{grid-template-columns:1fr;gap:10px}
+  .sess__side{align-items:flex-start}
+  .sess__tags{justify-content:flex-start}
 }

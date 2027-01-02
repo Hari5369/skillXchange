@@ -14,13 +14,14 @@ const NO_SEARCH = new Set(['/', '/login', '/register', '/forgot-password', '/res
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const { isDark } = useTheme();
+  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const dropdownRef = useRef(null);
 
   const [open, setOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileNotifOpen, setMobileNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -116,11 +117,11 @@ export default function Navbar() {
         {user || !NO_SEARCH.has(location.pathname) ? <HeaderSearch /> : <span aria-hidden="true" />}
 
         <div className="site__cta">
-          <ThemeToggle />
+          <ThemeToggle className={user ? 'desktop-only' : ''} />
 
           {user ? (
             <>
-              <div className="relative" ref={dropdownRef}>
+              <div className="relative desktop-only" ref={dropdownRef}>
                 <button
                   type="button"
                   onClick={handleToggle}
@@ -136,32 +137,32 @@ export default function Navbar() {
                 </button>
 
                 {open && (
-                  <div className="panel" style={{ width: 320 }}>
-                    <div className="panel__head">
+                  <div className="notif-panel">
+                    <div className="notif-panel__head">
                       <span className="mono">notifications</span>
                       {unreadCount > 0 && (
                         <span className="mono" style={{ color: 'var(--accent)' }}>{unreadCount} unread</span>
                       )}
                     </div>
 
-                    <div style={{ maxHeight: 300, overflowY: 'auto' }}>
+                    <div className="notif-panel__scroll">
                       {loading && notifications.length === 0 ? (
-                        <p className="mono panel__empty">loading</p>
+                        <p className="mono notif-panel__empty">loading</p>
                       ) : error ? (
-                        <p className="mono panel__empty" style={{ color: 'var(--accent)' }}>{error}</p>
+                        <p className="mono notif-panel__empty" style={{ color: 'var(--accent)' }}>{error}</p>
                       ) : notifications.length === 0 ? (
-                        <p className="mono panel__empty">no notifications yet</p>
+                        <p className="mono notif-panel__empty">no notifications yet</p>
                       ) : (
-                        <ul>
+                        <ul className="notif-panel__list">
                           {notifications.map((item) => (
-                            <li key={item._id} style={{ borderBottom: '1px solid var(--line)' }}>
+                            <li key={item._id}>
                               <button
                                 type="button"
                                 onClick={() => handleNotificationClick(item)}
-                                className="panel__row"
+                                className={`notif-panel__row ${item.read ? '' : 'notif-panel__row--unread'}`.trim()}
                               >
                                 <span
-                                  className="panel__dot"
+                                  className="notif-panel__dot"
                                   style={{ background: item.read ? 'transparent' : 'var(--accent)' }}
                                 />
                                 <span className="min-w-0 flex-1">
@@ -216,6 +217,76 @@ export default function Navbar() {
           <Link to="/search" onClick={() => setMobileOpen(false)}>find a skill</Link>
           <Link to="/dashboard" onClick={() => setMobileOpen(false)}>dashboard</Link>
           <Link to="/sessions" onClick={() => setMobileOpen(false)}>sessions</Link>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !mobileNotifOpen;
+              setMobileNotifOpen(next);
+              if (next) fetchNotifications();
+            }}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
+          >
+            <span>notifications</span>
+            {unreadCount > 0 && (
+              <span style={{ color: 'var(--accent)' }}>{unreadCount} unread</span>
+            )}
+          </button>
+          {mobileNotifOpen && (
+            <div style={{ paddingLeft: 12, borderLeft: '2px solid var(--line)', marginBottom: 8 }}>
+              {loading && notifications.length === 0 ? (
+                <p className="mono" style={{ fontSize: 10, padding: '6px 0' }}>loading</p>
+              ) : error ? (
+                <p className="mono" style={{ fontSize: 10, padding: '6px 0', color: 'var(--accent)' }}>{error}</p>
+              ) : notifications.length === 0 ? (
+                <p className="mono" style={{ fontSize: 10, padding: '6px 0' }}>no notifications yet</p>
+              ) : (
+                <ul className="notif-panel__list" style={{ maxHeight: '50vh', overflowY: 'auto' }}>
+                  {notifications.map((item) => (
+                    <li key={item._id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileOpen(false);
+                          setMobileNotifOpen(false);
+                          handleNotificationClick(item);
+                        }}
+                        className={`notif-panel__row ${item.read ? '' : 'notif-panel__row--unread'}`.trim()}
+                        style={{
+                          fontSize: 13,
+                          fontWeight: item.read ? 400 : 700,
+                          textTransform: 'none',
+                          letterSpacing: 'normal',
+                          color: 'var(--ink)',
+                        }}
+                      >
+                        <span
+                          className="notif-panel__dot"
+                          style={{ background: item.read ? 'transparent' : 'var(--accent)' }}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block" style={{ lineHeight: 1.45 }}>{item.message}</span>
+                          {item.createdAt && (
+                            <span className="mono" style={{ display: 'block', marginTop: 4, fontSize: 9 }}>
+                              {new Date(item.createdAt).toLocaleString()}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              toggleTheme({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+            }}
+          >
+            {isDark ? 'light mode' : 'dark mode'}
+          </button>
           <button type="button" onClick={handleLogout}>log out</button>
         </div>
       )}
