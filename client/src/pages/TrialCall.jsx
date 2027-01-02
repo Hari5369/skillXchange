@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Room, RoomEvent, Track } from 'livekit-client';
+import { Room, RoomEvent, Track, VideoPresets } from 'livekit-client';
 import PageShell from '../components/layout/PageShell';
 import Button from '../components/common/Button';
 import api from '../api/axios';
@@ -93,13 +93,41 @@ export default function TrialCall() {
   const remoteVideoRef = useRef(null);
   const remoteScreenRef = useRef(null);
   const remoteAudioRef = useRef(null);
+  const localVideoTrackRef = useRef(null);
+  const localScreenTrackRef = useRef(null);
+  const remoteVideoTrackRef = useRef(null);
+  const remoteScreenTrackRef = useRef(null);
+  const remoteAudioTrackRef = useRef(null);
 
   const activeScreenShare = hasRemoteScreen || isScreenSharing;
 
-  const detachMedia = () => {
-    for (const ref of [localVideoRef, localScreenRef, remoteVideoRef, remoteScreenRef, remoteAudioRef]) {
-      if (ref.current) ref.current.srcObject = null;
+  const attachTrack = (track, element) => {
+    if (!track || !element) return;
+    track.attach(element);
+    if (typeof element.play === 'function') {
+      element.play().catch(() => {});
     }
+  };
+
+  const detachTrack = (track, element) => {
+    if (track && element && typeof track.detach === 'function') {
+      track.detach(element);
+    } else if (element) {
+      element.srcObject = null;
+    }
+  };
+
+  const detachMedia = () => {
+    detachTrack(localVideoTrackRef.current, localVideoRef.current);
+    detachTrack(localScreenTrackRef.current, localScreenRef.current);
+    detachTrack(remoteVideoTrackRef.current, remoteVideoRef.current);
+    detachTrack(remoteScreenTrackRef.current, remoteScreenRef.current);
+    detachTrack(remoteAudioTrackRef.current, remoteAudioRef.current);
+    localVideoTrackRef.current = null;
+    localScreenTrackRef.current = null;
+    remoteVideoTrackRef.current = null;
+    remoteScreenTrackRef.current = null;
+    remoteAudioTrackRef.current = null;
   };
 
   const leaveCall = async () => {
@@ -130,6 +158,16 @@ export default function TrialCall() {
     }, 1000);
     return () => clearInterval(timer);
   }, [state]);
+
+  // Re-attach tracks whenever React mounts/switches video elements (initial connect or screen share layout toggle)
+  useEffect(() => {
+    if (state !== 'connected') return;
+    attachTrack(localVideoTrackRef.current, localVideoRef.current);
+    attachTrack(localScreenTrackRef.current, localScreenRef.current);
+    attachTrack(remoteVideoTrackRef.current, remoteVideoRef.current);
+    attachTrack(remoteScreenTrackRef.current, remoteScreenRef.current);
+    attachTrack(remoteAudioTrackRef.current, remoteAudioRef.current);
+  }, [state, activeScreenShare, hasRemoteVideo, hasRemoteScreen, isScreenSharing, cameraEnabled]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -230,55 +268,94 @@ export default function TrialCall() {
         : {};
       const { data } = await api.post('/trial-video/join', payload);
 
-      const room = new Room();
+      const room = new Room({
+        adaptiveStream: true,
+        dynacast: true,
+        videoCaptureDefaults: {
+          resolution: VideoPresets.h720.resolution,
+        },
+        publishDefaults: {
+          screenShareEncoding: {
+            maxBitrate: 3_000_000,
+            maxFramerate: 30,
+          },
+        },
+      });
       roomRef.current = room;
+
+      const handleRemoteTrackSubscribed = (track) => {
+        setHasRemoteParticipant(true);
+        if (track.kind === Track.Kind.Audio) {
+          remoteAudioTrackRef.current = track;
+          attachTrack(track, remoteAudioRef.current);
+          return;
+        }
+        if (track.kind === Track.Kind.Video) {
+          if (track.source === Track.Source.ScreenShare) {
+            remoteScreenTrackRef.current = track;
+            setHasRemoteScreen(true);
+            attachTrack(track, remoteScreenRef.current);
+          } else {
+            remoteVideoTrackRef.current = track;
+            setHasRemoteVideo(true);
+            attachTrack(track, remoteVideoRef.current);
+          }
+        }
+      };
+
+      const handleRemoteTrackUnsubscribed = (track) => {
+        if (track.source === Track.Source.ScreenShare) {
+          detachTrack(track, remoteScreenRef.current);
+          if (remoteScreenTrackRef.current === track) remoteScreenTrackRef.current = null;
+          setHasRemoteScreen(false);
+        } else if (track.kind === Track.Kind.Video) {
+          detachTrack(track, remoteVideoRef.current);
+          if (remoteVideoTrackRef.current === track) remoteVideoTrackRef.current = null;
+          setHasRemoteVideo(false);
+        } else if (track.kind === Track.Kind.Audio) {
+          detachTrack(track, remoteAudioRef.current);
+          if (remoteAudioTrackRef.current === track) remoteAudioTrackRef.current = null;
+        }
+      };
 
       room.on(RoomEvent.ParticipantConnected, () => {
         setHasRemoteParticipant(true);
       });
 
       room.on(RoomEvent.ParticipantDisconnected, () => {
-        setHasRemoteParticipant(room.remoteParticipants.size > 0);
-        setHasRemoteVideo(false);
-        setHasRemoteScreen(false);
-      });
-
-      room.on(RoomEvent.TrackSubscribed, (track) => {
-        setHasRemoteParticipant(true);
-        if (track.kind === Track.Kind.Audio && remoteAudioRef.current) {
-          track.attach(remoteAudioRef.current);
-          return;
-        }
-        if (track.kind === Track.Kind.Video) {
-          if (track.source === Track.Source.ScreenShare && remoteScreenRef.current) {
-            track.attach(remoteScreenRef.current);
-            setHasRemoteScreen(true);
-          } else if (remoteVideoRef.current) {
-            track.attach(remoteVideoRef.current);
-            setHasRemoteVideo(true);
-          }
-        }
-      });
-
-      room.on(RoomEvent.TrackUnsubscribed, (track) => {
-        track.detach();
-        if (track.source === Track.Source.ScreenShare) {
-          setHasRemoteScreen(false);
-        } else if (track.kind === Track.Kind.Video) {
+        const stillConnected = room.remoteParticipants.size > 0;
+        setHasRemoteParticipant(stillConnected);
+        if (!stillConnected) {
+          detachTrack(remoteVideoTrackRef.current, remoteVideoRef.current);
+          detachTrack(remoteScreenTrackRef.current, remoteScreenRef.current);
+          remoteVideoTrackRef.current = null;
+          remoteScreenTrackRef.current = null;
           setHasRemoteVideo(false);
+          setHasRemoteScreen(false);
         }
       });
+
+      room.on(RoomEvent.TrackSubscribed, handleRemoteTrackSubscribed);
+      room.on(RoomEvent.TrackUnsubscribed, handleRemoteTrackUnsubscribed);
 
       room.on(RoomEvent.LocalTrackPublished, (publication) => {
-        if (publication.source === Track.Source.ScreenShare && publication.videoTrack && localScreenRef.current) {
-          publication.videoTrack.attach(localScreenRef.current);
+        if (publication.source === Track.Source.Camera && publication.videoTrack) {
+          localVideoTrackRef.current = publication.videoTrack;
+          attachTrack(publication.videoTrack, localVideoRef.current);
+        } else if (publication.source === Track.Source.ScreenShare && publication.videoTrack) {
+          localScreenTrackRef.current = publication.videoTrack;
           setIsScreenSharing(true);
+          attachTrack(publication.videoTrack, localScreenRef.current);
         }
       });
 
       room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
-        if (publication.source === Track.Source.ScreenShare) {
-          if (localScreenRef.current) localScreenRef.current.srcObject = null;
+        if (publication.source === Track.Source.Camera) {
+          detachTrack(localVideoTrackRef.current, localVideoRef.current);
+          localVideoTrackRef.current = null;
+        } else if (publication.source === Track.Source.ScreenShare) {
+          detachTrack(localScreenTrackRef.current, localScreenRef.current);
+          localScreenTrackRef.current = null;
           setIsScreenSharing(false);
         }
       });
@@ -295,11 +372,19 @@ export default function TrialCall() {
 
       await room.connect(data.url, data.token);
       setHasRemoteParticipant(room.remoteParticipants.size > 0);
+      room.remoteParticipants.forEach((participant) => {
+        participant.trackPublications.forEach((pub) => {
+          if (pub.isSubscribed && pub.track) {
+            handleRemoteTrackSubscribed(pub.track);
+          }
+        });
+      });
+
       await room.localParticipant.enableCameraAndMicrophone();
 
       const camPub = room.localParticipant.getTrackPublication(Track.Source.Camera);
-      if (camPub?.videoTrack && localVideoRef.current) {
-        camPub.videoTrack.attach(localVideoRef.current);
+      if (camPub?.videoTrack) {
+        localVideoTrackRef.current = camPub.videoTrack;
       }
 
       setMicEnabled(true);
@@ -339,16 +424,32 @@ export default function TrialCall() {
     setError('');
     try {
       const next = !isScreenSharing;
-      await room.localParticipant.setScreenShareEnabled(next);
-      setIsScreenSharing(next);
       if (next) {
+        await room.localParticipant.setScreenShareEnabled(
+          true,
+          {
+            resolution: VideoPresets.h1080.resolution,
+            contentHint: 'detail',
+            audio: false,
+          },
+          {
+            screenShareEncoding: {
+              maxBitrate: 3_000_000,
+              maxFramerate: 30,
+            },
+            videoCodec: 'vp8',
+          }
+        );
         const pub = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
-        if (pub?.videoTrack && localScreenRef.current) {
-          pub.videoTrack.attach(localScreenRef.current);
+        if (pub?.videoTrack) {
+          localScreenTrackRef.current = pub.videoTrack;
         }
-      } else if (localScreenRef.current) {
-        localScreenRef.current.srcObject = null;
+      } else {
+        await room.localParticipant.setScreenShareEnabled(false);
+        detachTrack(localScreenTrackRef.current, localScreenRef.current);
+        localScreenTrackRef.current = null;
       }
+      setIsScreenSharing(next);
     } catch (err) {
       // User cancelling the browser screen picker throws NotAllowedError
       if (err?.name !== 'NotAllowedError') {
