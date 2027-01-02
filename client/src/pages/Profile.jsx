@@ -27,6 +27,7 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingSkill, setEditingSkill] = useState(null);
+  const [skillMsg, setSkillMsg] = useState({ type: '', text: '' });
 
   const loadProfile = async () => {
     try {
@@ -57,8 +58,25 @@ export default function Profile() {
   };
 
   const handleDeactivate = async (skill) => {
-    const { data } = await api.delete(`/skills/${skill._id}`);
-    setSkills((prev) => prev.map((s) => (s._id === skill._id ? data.skill : s)));
+    setSkillMsg({ type: '', text: '' });
+    try {
+      const { data } = await api.delete(`/skills/${skill._id}`);
+      setSkills((prev) => prev.map((s) => (s._id === skill._id ? data.skill : s)));
+      setSkillMsg({ type: 'success', text: `"${skill.name}" deactivated.` });
+    } catch (err) {
+      setSkillMsg({ type: 'error', text: err.response?.data?.error?.message || 'Could not deactivate skill.' });
+    }
+  };
+
+  const handleActivate = async (skill) => {
+    setSkillMsg({ type: '', text: '' });
+    try {
+      const { data } = await api.patch(`/skills/${skill._id}`, { isActive: true });
+      setSkills((prev) => prev.map((s) => (s._id === skill._id ? data.skill : s)));
+      setSkillMsg({ type: 'success', text: `"${skill.name}" activated.` });
+    } catch (err) {
+      setSkillMsg({ type: 'error', text: err.response?.data?.error?.message || 'Could not activate skill.' });
+    }
   };
 
   const saveTags = async (nextTags) => {
@@ -145,6 +163,15 @@ export default function Profile() {
                 />
               )}
 
+              {skillMsg.text && (
+                <p
+                  className="text-xs font-semibold"
+                  style={{ color: skillMsg.type === 'error' ? 'var(--accent)' : 'var(--ink)' }}
+                >
+                  {skillMsg.text}
+                </p>
+              )}
+
               {skills.length === 0 ? (
                 <EmptyState
                   message="No skills yet"
@@ -162,6 +189,7 @@ export default function Profile() {
                         setEditingSkill(s);
                       }}
                       onDeactivate={handleDeactivate}
+                      onActivate={handleActivate}
                     />
                   ))}
                 </div>

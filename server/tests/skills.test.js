@@ -121,4 +121,70 @@ describe('Skills and profile endpoints', () => {
     expect(res.status).toBe(200);
     expect(res.body.user.learnTags).toEqual(['figma', 'python']);
   });
+
+  it('deactivates and reactivates a skill, hides inactive skills from search/get, and enforces ownership (#71)', async () => {
+    const teacher = await registerUser('t71@test.com', 'Teacher 71');
+    const other = await registerUser('other71@test.com', 'Other 71');
+
+    const created = await request(app)
+      .post('/api/skills')
+      .set('Authorization', `Bearer ${teacher}`)
+      .send({
+        name: 'TypeScript Basics',
+        category: 'Programming',
+        level: 'beginner',
+        basePrice: 50000,
+      });
+    expect(created.status).toBe(201);
+    const skillId = created.body.skill._id;
+
+    // Deactivate
+    const deact = await request(app)
+      .delete(`/api/skills/${skillId}`)
+      .set('Authorization', `Bearer ${teacher}`);
+    expect(deact.status).toBe(200);
+    expect(deact.body.skill.isActive).toBe(false);
+
+    // Hidden from public search & getOne
+    const searchHidden = await request(app)
+      .get('/api/skills?q=TypeScript')
+      .set('Authorization', `Bearer ${other}`);
+    expect(searchHidden.status).toBe(200);
+    expect(searchHidden.body.items.some((s) => s.skill?._id === skillId || s._id === skillId)).toBe(false);
+
+    const getHidden = await request(app)
+      .get(`/api/skills/${skillId}`)
+      .set('Authorization', `Bearer ${other}`);
+    expect(getHidden.status).toBe(404);
+
+    // Other teacher cannot reactivate
+    const forbidden = await request(app)
+      .patch(`/api/skills/${skillId}`)
+      .set('Authorization', `Bearer ${other}`)
+      .send({ isActive: true });
+    expect(forbidden.status).toBe(403);
+
+    // Invalid skill ID returns 404
+    const invalidId = await request(app)
+      .patch('/api/skills/not-a-valid-id')
+      .set('Authorization', `Bearer ${teacher}`)
+      .send({ isActive: true });
+    expect(invalidId.status).toBe(404);
+
+    // Owner reactivates
+    const react = await request(app)
+      .patch(`/api/skills/${skillId}`)
+      .set('Authorization', `Bearer ${teacher}`)
+      .send({ isActive: true });
+    expect(react.status).toBe(200);
+    expect(react.body.skill.isActive).toBe(true);
+    expect(react.body.skill.name).toBe('TypeScript Basics');
+
+    // Visible again in search
+    const searchVisible = await request(app)
+      .get('/api/skills?q=TypeScript')
+      .set('Authorization', `Bearer ${other}`);
+    expect(searchVisible.status).toBe(200);
+    expect(searchVisible.body.items.some((s) => s.skill?._id === skillId || s._id === skillId)).toBe(true);
+  });
 });
