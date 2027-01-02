@@ -102,7 +102,14 @@ export default function Navbar() {
   return (
     <header className="site">
       <div className="site__in">
-        <Link to="/" className="wordmark">skillxchange</Link>
+        <Link to="/" className="wordmark">
+          <img
+            src="/img/skillxchange-wordmark.png"
+            alt="skillXchange"
+            width="308"
+            height="92"
+          />
+        </Link>
 
         {user || !NO_SEARCH.has(location.pathname) ? <HeaderSearch /> : <span aria-hidden="true" />}
 
