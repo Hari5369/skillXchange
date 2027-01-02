@@ -4,6 +4,7 @@ import {
   Room,
   RoomEvent,
   Track,
+  VideoPresets,
 } from 'livekit-client';
 import Button from '../common/Button';
 import api from '../../api/axios';
@@ -34,6 +35,10 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
   const [micEnabled, setMicEnabled] = useState(true);
   const [camEnabled, setCamEnabled] = useState(true);
   const [screenEnabled, setScreenEnabled] = useState(false);
+  const [hasLocalVideo, setHasLocalVideo] = useState(false);
+  const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
+  const [hasRemoteScreen, setHasRemoteScreen] = useState(false);
+  const [remoteConnected, setRemoteConnected] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [messages, setMessages] = useState([]);
   const [remainingMs, setRemainingMs] = useState(0);
@@ -44,8 +49,29 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
   const mediaKeyRef = useRef(null);
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
+  const remoteScreenRef = useRef(null);
   const remoteAudioRef = useRef(null);
+  const localVideoTrackRef = useRef(null);
+  const remoteVideoTrackRef = useRef(null);
+  const remoteScreenTrackRef = useRef(null);
+  const remoteAudioTrackRef = useRef(null);
   const pollRef = useRef(null);
+
+  const attachTrackToElement = (track, element, shouldPlay = false) => {
+    if (!track || !element) return;
+    track.attach(element);
+    if (shouldPlay && typeof element.play === 'function') {
+      element.play().catch(() => {});
+    }
+  };
+
+  const detachTrackFromElement = (track, element) => {
+    if (track && element && typeof track.detach === 'function') {
+      track.detach(element);
+    } else if (element) {
+      element.srcObject = null;
+    }
+  };
 
   const cleanupCall = async ({ notifyLeave = false } = {}) => {
     if (cleaningUpRef.current) return;
@@ -83,11 +109,24 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
           // ignore leave errors
         }
       }
+      detachTrackFromElement(localVideoTrackRef.current, localVideoRef.current);
+      detachTrackFromElement(remoteVideoTrackRef.current, remoteVideoRef.current);
+      detachTrackFromElement(remoteScreenTrackRef.current, remoteScreenRef.current);
+      detachTrackFromElement(remoteAudioTrackRef.current, remoteAudioRef.current);
+      localVideoTrackRef.current = null;
+      remoteVideoTrackRef.current = null;
+      remoteScreenTrackRef.current = null;
+      remoteAudioTrackRef.current = null;
+
       setMessages([]);
       setSafetyNumber('');
       setExchangeId('');
       setWaitingPeerConfirm(false);
       setScreenEnabled(false);
+      setHasLocalVideo(false);
+      setHasRemoteVideo(false);
+      setHasRemoteScreen(false);
+      setRemoteConnected(false);
     } finally {
       cleaningUpRef.current = false;
     }
@@ -116,6 +155,22 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
     return () => clearInterval(timer);
   }, [phase, endsAt]);
 
+  useEffect(() => {
+    if (phase !== 'connected') return;
+    if (localVideoTrackRef.current && localVideoRef.current) {
+      attachTrackToElement(localVideoTrackRef.current, localVideoRef.current, true);
+    }
+    if (remoteVideoTrackRef.current && remoteVideoRef.current) {
+      attachTrackToElement(remoteVideoTrackRef.current, remoteVideoRef.current, true);
+    }
+    if (remoteScreenTrackRef.current && remoteScreenRef.current) {
+      attachTrackToElement(remoteScreenTrackRef.current, remoteScreenRef.current, true);
+    }
+    if (remoteAudioTrackRef.current && remoteAudioRef.current) {
+      attachTrackToElement(remoteAudioTrackRef.current, remoteAudioRef.current, true);
+    }
+  }, [phase, hasLocalVideo, hasRemoteVideo, hasRemoteScreen]);
+
   const connectWithVerifiedE2ee = async ({ url, token, mediaKeyBytes }) => {
     setPhase('connecting');
     const keyProvider = new ExternalE2EEKeyProvider();
@@ -125,16 +180,91 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
     );
     workerRef.current = worker;
     const room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
+      videoCaptureDefaults: {
+        resolution: VideoPresets.h720.resolution,
+      },
+      publishDefaults: {
+        screenShareEncoding: {
+          maxBitrate: 3_000_000,
+          maxFramerate: 30,
+        },
+      },
       encryption: { keyProvider, worker },
     });
     roomRef.current = room;
 
-    room.on(RoomEvent.TrackSubscribed, (track) => {
-      if (track.kind === Track.Kind.Video && remoteVideoRef.current) {
-        track.attach(remoteVideoRef.current);
+    const handleRemoteTrackSubscribed = (track) => {
+      setRemoteConnected(true);
+      if (track.kind === Track.Kind.Video) {
+        if (track.source === Track.Source.ScreenShare) {
+          remoteScreenTrackRef.current = track;
+          setHasRemoteScreen(true);
+          attachTrackToElement(track, remoteScreenRef.current, true);
+        } else {
+          remoteVideoTrackRef.current = track;
+          setHasRemoteVideo(true);
+          attachTrackToElement(track, remoteVideoRef.current, true);
+        }
+      } else if (track.kind === Track.Kind.Audio) {
+        remoteAudioTrackRef.current = track;
+        attachTrackToElement(track, remoteAudioRef.current, true);
       }
-      if (track.kind === Track.Kind.Audio && remoteAudioRef.current) {
-        track.attach(remoteAudioRef.current);
+    };
+
+    const handleRemoteTrackUnsubscribed = (track) => {
+      if (track.kind === Track.Kind.Video) {
+        if (track.source === Track.Source.ScreenShare) {
+          detachTrackFromElement(track, remoteScreenRef.current);
+          if (remoteScreenTrackRef.current === track) remoteScreenTrackRef.current = null;
+          setHasRemoteScreen(false);
+        } else {
+          detachTrackFromElement(track, remoteVideoRef.current);
+          if (remoteVideoTrackRef.current === track) remoteVideoTrackRef.current = null;
+          setHasRemoteVideo(false);
+        }
+      } else if (track.kind === Track.Kind.Audio) {
+        detachTrackFromElement(track, remoteAudioRef.current);
+        if (remoteAudioTrackRef.current === track) remoteAudioTrackRef.current = null;
+      }
+    };
+
+    room.on(RoomEvent.TrackSubscribed, handleRemoteTrackSubscribed);
+    room.on(RoomEvent.TrackUnsubscribed, handleRemoteTrackUnsubscribed);
+
+    room.on(RoomEvent.ParticipantConnected, () => {
+      setRemoteConnected(true);
+    });
+
+    room.on(RoomEvent.ParticipantDisconnected, () => {
+      const stillConnected = room.remoteParticipants?.size > 0;
+      setRemoteConnected(stillConnected);
+      if (!stillConnected) {
+        detachTrackFromElement(remoteVideoTrackRef.current, remoteVideoRef.current);
+        detachTrackFromElement(remoteScreenTrackRef.current, remoteScreenRef.current);
+        remoteVideoTrackRef.current = null;
+        remoteScreenTrackRef.current = null;
+        setHasRemoteVideo(false);
+        setHasRemoteScreen(false);
+      }
+    });
+
+    room.on(RoomEvent.LocalTrackPublished, (publication) => {
+      if (publication.source === Track.Source.Camera && publication.track) {
+        localVideoTrackRef.current = publication.track;
+        setHasLocalVideo(true);
+        attachTrackToElement(publication.track, localVideoRef.current, true);
+      }
+    });
+
+    room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+      if (publication.source === Track.Source.Camera) {
+        detachTrackFromElement(localVideoTrackRef.current, localVideoRef.current);
+        localVideoTrackRef.current = null;
+        setHasLocalVideo(false);
+      } else if (publication.source === Track.Source.ScreenShare) {
+        setScreenEnabled(false);
       }
     });
 
@@ -161,12 +291,28 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
     await room.setE2EEEnabled(true);
     await room.connect(url, token);
 
+    // Attach any remote tracks that were already subscribed before local media finished
+    if (room.remoteParticipants && typeof room.remoteParticipants.forEach === 'function') {
+      room.remoteParticipants.forEach((participant) => {
+        setRemoteConnected(true);
+        if (participant.trackPublications && typeof participant.trackPublications.forEach === 'function') {
+          participant.trackPublications.forEach((pub) => {
+            if (pub.isSubscribed && pub.track) {
+              handleRemoteTrackSubscribed(pub.track);
+            }
+          });
+        }
+      });
+    }
+
     await room.localParticipant.setCameraEnabled(true);
     await room.localParticipant.setMicrophoneEnabled(true);
 
     const camPub = room.localParticipant.getTrackPublication(Track.Source.Camera);
-    if (camPub?.track && localVideoRef.current) {
-      camPub.track.attach(localVideoRef.current);
+    if (camPub?.track) {
+      localVideoTrackRef.current = camPub.track;
+      setHasLocalVideo(true);
+      attachTrackToElement(camPub.track, localVideoRef.current, true);
     }
 
     setMicEnabled(true);
@@ -323,12 +469,33 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
 
   const handleToggleScreen = async () => {
     if (!roomRef.current?.localParticipant) return;
+    setError('');
     try {
       const next = !screenEnabled;
-      await roomRef.current.localParticipant.setScreenShareEnabled(next);
+      if (next) {
+        await roomRef.current.localParticipant.setScreenShareEnabled(
+          true,
+          {
+            resolution: VideoPresets.h1080.resolution,
+            contentHint: 'detail',
+            audio: false,
+          },
+          {
+            screenShareEncoding: {
+              maxBitrate: 3_000_000,
+              maxFramerate: 30,
+            },
+            videoCodec: 'vp8',
+          }
+        );
+      } else {
+        await roomRef.current.localParticipant.setScreenShareEnabled(false);
+      }
       setScreenEnabled(next);
     } catch (err) {
-      setError(err.message || 'Screen sharing failed or was denied.');
+      if (err?.name !== 'NotAllowedError') {
+        setError(err.message || 'Screen sharing failed or was denied.');
+      }
     }
   };
 
@@ -399,20 +566,57 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
 
       {phase === 'connected' && (
         <div className="space-y-4">
+          {hasRemoteScreen && (
+            <div className="relative overflow-hidden rounded-lg bg-black">
+              <video
+                ref={remoteScreenRef}
+                autoPlay
+                playsInline
+                className="aspect-video w-full object-contain"
+              />
+              <span className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[11px] font-medium text-offwhite">
+                Shared screen
+              </span>
+            </div>
+          )}
+
           <div className="grid gap-3 sm:grid-cols-2">
-            <video
-              ref={remoteVideoRef}
-              autoPlay
-              playsInline
-              className="aspect-video w-full rounded-lg bg-charcoal object-cover"
-            />
-            <video
-              ref={localVideoRef}
-              autoPlay
-              muted
-              playsInline
-              className="aspect-video w-full rounded-lg bg-charcoal/90 object-cover"
-            />
+            <div className="relative overflow-hidden rounded-lg bg-charcoal">
+              <video
+                ref={remoteVideoRef}
+                autoPlay
+                playsInline
+                className={`aspect-video w-full object-cover ${hasRemoteVideo ? '' : 'hidden'}`}
+              />
+              {!hasRemoteVideo && (
+                <div className="flex aspect-video w-full items-center justify-center px-3 text-center text-xs text-offwhite/70">
+                  {remoteConnected
+                    ? `${peerRole || 'Peer'} camera is off`
+                    : `Waiting for ${peerRole || 'peer'} to join...`}
+                </div>
+              )}
+              <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[11px] text-offwhite">
+                {peerRole || 'Peer'}
+              </span>
+            </div>
+
+            <div className="relative overflow-hidden rounded-lg bg-charcoal/90">
+              <video
+                ref={localVideoRef}
+                autoPlay
+                muted
+                playsInline
+                className={`aspect-video w-full object-cover ${camEnabled && hasLocalVideo ? '' : 'hidden'}`}
+              />
+              {(!camEnabled || !hasLocalVideo) && (
+                <div className="flex aspect-video w-full items-center justify-center px-3 text-center text-xs text-offwhite/70">
+                  {camEnabled ? 'Starting camera preview...' : 'Camera is off'}
+                </div>
+              )}
+              <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[11px] text-offwhite">
+                You {!micEnabled ? '(Muted)' : ''}
+              </span>
+            </div>
           </div>
           <audio ref={remoteAudioRef} autoPlay />
 
