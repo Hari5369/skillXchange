@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Room, RoomEvent, Track } from 'livekit-client';
+import { Room, RoomEvent, Track, VideoPresets } from 'livekit-client';
 import PageShell from '../components/layout/PageShell';
 import Button from '../components/common/Button';
 import api from '../api/axios';
@@ -57,6 +57,18 @@ function LeaveIcon() {
   );
 }
 
+function FullscreenIcon({ active }) {
+  return active ? (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+    </svg>
+  ) : (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+    </svg>
+  );
+}
+
 export default function TrialCall() {
   const [searchParams] = useSearchParams();
   const requestedSessionId = searchParams.get('sessionId') || '';
@@ -68,24 +80,54 @@ export default function TrialCall() {
   const [micEnabled, setMicEnabled] = useState(true);
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
   const [hasRemoteScreen, setHasRemoteScreen] = useState(false);
   const [hasRemoteParticipant, setHasRemoteParticipant] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
+  const containerRef = useRef(null);
   const roomRef = useRef(null);
   const localVideoRef = useRef(null);
   const localScreenRef = useRef(null);
   const remoteVideoRef = useRef(null);
   const remoteScreenRef = useRef(null);
   const remoteAudioRef = useRef(null);
+  const localVideoTrackRef = useRef(null);
+  const localScreenTrackRef = useRef(null);
+  const remoteVideoTrackRef = useRef(null);
+  const remoteScreenTrackRef = useRef(null);
+  const remoteAudioTrackRef = useRef(null);
 
   const activeScreenShare = hasRemoteScreen || isScreenSharing;
 
-  const detachMedia = () => {
-    for (const ref of [localVideoRef, localScreenRef, remoteVideoRef, remoteScreenRef, remoteAudioRef]) {
-      if (ref.current) ref.current.srcObject = null;
+  const attachTrack = (track, element) => {
+    if (!track || !element) return;
+    track.attach(element);
+    if (typeof element.play === 'function') {
+      element.play().catch(() => {});
     }
+  };
+
+  const detachTrack = (track, element) => {
+    if (track && element && typeof track.detach === 'function') {
+      track.detach(element);
+    } else if (element) {
+      element.srcObject = null;
+    }
+  };
+
+  const detachMedia = () => {
+    detachTrack(localVideoTrackRef.current, localVideoRef.current);
+    detachTrack(localScreenTrackRef.current, localScreenRef.current);
+    detachTrack(remoteVideoTrackRef.current, remoteVideoRef.current);
+    detachTrack(remoteScreenTrackRef.current, remoteScreenRef.current);
+    detachTrack(remoteAudioTrackRef.current, remoteAudioRef.current);
+    localVideoTrackRef.current = null;
+    localScreenTrackRef.current = null;
+    remoteVideoTrackRef.current = null;
+    remoteScreenTrackRef.current = null;
+    remoteAudioTrackRef.current = null;
   };
 
   const leaveCall = async () => {
@@ -116,6 +158,73 @@ export default function TrialCall() {
     }, 1000);
     return () => clearInterval(timer);
   }, [state]);
+
+  // Re-attach tracks whenever React mounts/switches video elements (initial connect or screen share layout toggle)
+  useEffect(() => {
+    if (state !== 'connected') return;
+    attachTrack(localVideoTrackRef.current, localVideoRef.current);
+    attachTrack(localScreenTrackRef.current, localScreenRef.current);
+    attachTrack(remoteVideoTrackRef.current, remoteVideoRef.current);
+    attachTrack(remoteScreenTrackRef.current, remoteScreenRef.current);
+    attachTrack(remoteAudioTrackRef.current, remoteAudioRef.current);
+  }, [state, activeScreenShare, hasRemoteVideo, hasRemoteScreen, isScreenSharing, cameraEnabled]);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      setIsFullscreen(Boolean(fsEl && fsEl === containerRef.current));
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isFullscreen && !document.fullscreenElement && !document.webkitFullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isFullscreen]);
+
+  const toggleFullscreen = async () => {
+    const el = containerRef.current;
+    if (!el) return;
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen().catch(() => setIsFullscreen(false));
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else {
+        setIsFullscreen(false);
+      }
+      return;
+    }
+
+    if (isFullscreen) {
+      setIsFullscreen(false);
+      return;
+    }
+
+    if (el.requestFullscreen) {
+      try {
+        await el.requestFullscreen();
+      } catch {
+        setIsFullscreen(true);
+      }
+    } else if (el.webkitRequestFullscreen) {
+      try {
+        el.webkitRequestFullscreen();
+      } catch {
+        setIsFullscreen(true);
+      }
+    } else {
+      setIsFullscreen(true);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -159,55 +268,94 @@ export default function TrialCall() {
         : {};
       const { data } = await api.post('/trial-video/join', payload);
 
-      const room = new Room();
+      const room = new Room({
+        adaptiveStream: true,
+        dynacast: true,
+        videoCaptureDefaults: {
+          resolution: VideoPresets.h720.resolution,
+        },
+        publishDefaults: {
+          screenShareEncoding: {
+            maxBitrate: 3_000_000,
+            maxFramerate: 30,
+          },
+        },
+      });
       roomRef.current = room;
+
+      const handleRemoteTrackSubscribed = (track) => {
+        setHasRemoteParticipant(true);
+        if (track.kind === Track.Kind.Audio) {
+          remoteAudioTrackRef.current = track;
+          attachTrack(track, remoteAudioRef.current);
+          return;
+        }
+        if (track.kind === Track.Kind.Video) {
+          if (track.source === Track.Source.ScreenShare) {
+            remoteScreenTrackRef.current = track;
+            setHasRemoteScreen(true);
+            attachTrack(track, remoteScreenRef.current);
+          } else {
+            remoteVideoTrackRef.current = track;
+            setHasRemoteVideo(true);
+            attachTrack(track, remoteVideoRef.current);
+          }
+        }
+      };
+
+      const handleRemoteTrackUnsubscribed = (track) => {
+        if (track.source === Track.Source.ScreenShare) {
+          detachTrack(track, remoteScreenRef.current);
+          if (remoteScreenTrackRef.current === track) remoteScreenTrackRef.current = null;
+          setHasRemoteScreen(false);
+        } else if (track.kind === Track.Kind.Video) {
+          detachTrack(track, remoteVideoRef.current);
+          if (remoteVideoTrackRef.current === track) remoteVideoTrackRef.current = null;
+          setHasRemoteVideo(false);
+        } else if (track.kind === Track.Kind.Audio) {
+          detachTrack(track, remoteAudioRef.current);
+          if (remoteAudioTrackRef.current === track) remoteAudioTrackRef.current = null;
+        }
+      };
 
       room.on(RoomEvent.ParticipantConnected, () => {
         setHasRemoteParticipant(true);
       });
 
       room.on(RoomEvent.ParticipantDisconnected, () => {
-        setHasRemoteParticipant(room.remoteParticipants.size > 0);
-        setHasRemoteVideo(false);
-        setHasRemoteScreen(false);
-      });
-
-      room.on(RoomEvent.TrackSubscribed, (track) => {
-        setHasRemoteParticipant(true);
-        if (track.kind === Track.Kind.Audio && remoteAudioRef.current) {
-          track.attach(remoteAudioRef.current);
-          return;
-        }
-        if (track.kind === Track.Kind.Video) {
-          if (track.source === Track.Source.ScreenShare && remoteScreenRef.current) {
-            track.attach(remoteScreenRef.current);
-            setHasRemoteScreen(true);
-          } else if (remoteVideoRef.current) {
-            track.attach(remoteVideoRef.current);
-            setHasRemoteVideo(true);
-          }
-        }
-      });
-
-      room.on(RoomEvent.TrackUnsubscribed, (track) => {
-        track.detach();
-        if (track.source === Track.Source.ScreenShare) {
-          setHasRemoteScreen(false);
-        } else if (track.kind === Track.Kind.Video) {
+        const stillConnected = room.remoteParticipants.size > 0;
+        setHasRemoteParticipant(stillConnected);
+        if (!stillConnected) {
+          detachTrack(remoteVideoTrackRef.current, remoteVideoRef.current);
+          detachTrack(remoteScreenTrackRef.current, remoteScreenRef.current);
+          remoteVideoTrackRef.current = null;
+          remoteScreenTrackRef.current = null;
           setHasRemoteVideo(false);
+          setHasRemoteScreen(false);
         }
       });
+
+      room.on(RoomEvent.TrackSubscribed, handleRemoteTrackSubscribed);
+      room.on(RoomEvent.TrackUnsubscribed, handleRemoteTrackUnsubscribed);
 
       room.on(RoomEvent.LocalTrackPublished, (publication) => {
-        if (publication.source === Track.Source.ScreenShare && publication.videoTrack && localScreenRef.current) {
-          publication.videoTrack.attach(localScreenRef.current);
+        if (publication.source === Track.Source.Camera && publication.videoTrack) {
+          localVideoTrackRef.current = publication.videoTrack;
+          attachTrack(publication.videoTrack, localVideoRef.current);
+        } else if (publication.source === Track.Source.ScreenShare && publication.videoTrack) {
+          localScreenTrackRef.current = publication.videoTrack;
           setIsScreenSharing(true);
+          attachTrack(publication.videoTrack, localScreenRef.current);
         }
       });
 
       room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
-        if (publication.source === Track.Source.ScreenShare) {
-          if (localScreenRef.current) localScreenRef.current.srcObject = null;
+        if (publication.source === Track.Source.Camera) {
+          detachTrack(localVideoTrackRef.current, localVideoRef.current);
+          localVideoTrackRef.current = null;
+        } else if (publication.source === Track.Source.ScreenShare) {
+          detachTrack(localScreenTrackRef.current, localScreenRef.current);
+          localScreenTrackRef.current = null;
           setIsScreenSharing(false);
         }
       });
@@ -224,11 +372,19 @@ export default function TrialCall() {
 
       await room.connect(data.url, data.token);
       setHasRemoteParticipant(room.remoteParticipants.size > 0);
+      room.remoteParticipants.forEach((participant) => {
+        participant.trackPublications.forEach((pub) => {
+          if (pub.isSubscribed && pub.track) {
+            handleRemoteTrackSubscribed(pub.track);
+          }
+        });
+      });
+
       await room.localParticipant.enableCameraAndMicrophone();
 
       const camPub = room.localParticipant.getTrackPublication(Track.Source.Camera);
-      if (camPub?.videoTrack && localVideoRef.current) {
-        camPub.videoTrack.attach(localVideoRef.current);
+      if (camPub?.videoTrack) {
+        localVideoTrackRef.current = camPub.videoTrack;
       }
 
       setMicEnabled(true);
@@ -268,16 +424,32 @@ export default function TrialCall() {
     setError('');
     try {
       const next = !isScreenSharing;
-      await room.localParticipant.setScreenShareEnabled(next);
-      setIsScreenSharing(next);
       if (next) {
+        await room.localParticipant.setScreenShareEnabled(
+          true,
+          {
+            resolution: VideoPresets.h1080.resolution,
+            contentHint: 'detail',
+            audio: false,
+          },
+          {
+            screenShareEncoding: {
+              maxBitrate: 3_000_000,
+              maxFramerate: 30,
+            },
+            videoCodec: 'vp8',
+          }
+        );
         const pub = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
-        if (pub?.videoTrack && localScreenRef.current) {
-          pub.videoTrack.attach(localScreenRef.current);
+        if (pub?.videoTrack) {
+          localScreenTrackRef.current = pub.videoTrack;
         }
-      } else if (localScreenRef.current) {
-        localScreenRef.current.srcObject = null;
+      } else {
+        await room.localParticipant.setScreenShareEnabled(false);
+        detachTrack(localScreenTrackRef.current, localScreenRef.current);
+        localScreenTrackRef.current = null;
       }
+      setIsScreenSharing(next);
     } catch (err) {
       // User cancelling the browser screen picker throws NotAllowedError
       if (err?.name !== 'NotAllowedError') {
@@ -307,7 +479,14 @@ export default function TrialCall() {
             </div>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl bg-zinc-950 text-white shadow-xl">
+          <div
+            ref={containerRef}
+            className={
+              isFullscreen
+                ? 'fixed inset-0 z-50 flex h-screen w-screen flex-col overflow-hidden bg-zinc-950 text-white'
+                : 'overflow-hidden rounded-2xl bg-zinc-950 text-white shadow-xl'
+            }
+          >
             {/* Top meeting bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
               <div className="flex items-center gap-3">
@@ -330,6 +509,14 @@ export default function TrialCall() {
                     {hasRemoteScreen ? 'Participant sharing screen' : 'You are sharing your screen'}
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-zinc-200 hover:bg-white/10 hover:text-white"
+                >
+                  <FullscreenIcon active={isFullscreen} />
+                  <span>{isFullscreen ? 'Exit full screen' : 'Full screen'}</span>
+                </button>
                 <Link
                   to={access.sessionId ? `/sessions/${access.sessionId}` : '/sessions'}
                   className="rounded-lg border border-white/15 px-3 py-1.5 text-zinc-300 hover:bg-white/10 hover:text-white"
@@ -346,7 +533,7 @@ export default function TrialCall() {
             )}
 
             {/* Video Stage */}
-            <div className="relative p-4">
+            <div className={isFullscreen ? 'relative flex min-h-0 flex-1 flex-col justify-center p-4' : 'relative p-4'}>
               {state !== 'connected' ? (
                 <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
                   <div className="flex h-16 w-16 items-center justify-center rounded-full bg-plum/15 text-cream">
@@ -515,6 +702,20 @@ export default function TrialCall() {
                   }`}
                 >
                   <ScreenShareIcon />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  title={isFullscreen ? 'Exit full screen' : 'Full screen'}
+                  aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
+                  className={`flex h-12 w-12 items-center justify-center rounded-full transition ${
+                    isFullscreen
+                      ? 'bg-plum text-white hover:bg-plum'
+                      : 'bg-zinc-800 text-white hover:bg-zinc-700'
+                  }`}
+                >
+                  <FullscreenIcon active={isFullscreen} />
                 </button>
 
                 <button

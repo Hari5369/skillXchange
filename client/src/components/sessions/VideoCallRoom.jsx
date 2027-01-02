@@ -40,6 +40,10 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
   const [hasRemoteScreen, setHasRemoteScreen] = useState(false);
   const [remoteConnected, setRemoteConnected] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [hasLocalVideo, setHasLocalVideo] = useState(false);
+  const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
+  const [hasRemoteScreen, setHasRemoteScreen] = useState(false);
+  const [remoteConnected, setRemoteConnected] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [messages, setMessages] = useState([]);
   const [remainingMs, setRemainingMs] = useState(0);
@@ -646,16 +650,12 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
       {phase === 'connected' && (
         <div className={isFullscreen ? 'flex min-h-0 flex-1 flex-col gap-3' : 'space-y-4'}>
           {hasRemoteScreen && (
-            <div className={`relative overflow-hidden rounded-lg bg-black ${isFullscreen ? 'h-1/3 shrink-0' : ''}`}>
+            <div className={`relative min-h-0 overflow-hidden rounded-lg bg-black ${isFullscreen ? 'flex-1' : ''}`}>
               <video
                 ref={remoteScreenRef}
                 autoPlay
                 playsInline
-                className={
-                  isFullscreen
-                    ? 'h-full w-full object-contain'
-                    : 'aspect-video w-full object-contain'
-                }
+                className={isFullscreen ? 'h-full w-full object-contain' : 'aspect-video w-full object-contain'}
               />
               <span className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[11px] font-medium text-offwhite">
                 Shared screen
@@ -663,20 +663,22 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
             </div>
           )}
 
-          <div className={isFullscreen ? 'grid min-h-0 flex-1 gap-3 sm:grid-cols-2' : 'grid gap-3 sm:grid-cols-2'}>
-            <div className={`relative overflow-hidden rounded-lg bg-charcoal ${isFullscreen ? 'min-h-0' : ''}`}>
+          <div
+            className={
+              isFullscreen
+                ? `grid min-h-0 gap-3 sm:grid-cols-2 ${hasRemoteScreen ? 'h-32 shrink-0' : 'flex-1'}`
+                : 'grid gap-3 sm:grid-cols-2'
+            }
+          >
+            <div className="relative overflow-hidden rounded-lg bg-charcoal">
               <video
                 ref={remoteVideoRef}
                 autoPlay
                 playsInline
-                className={
-                  isFullscreen
-                    ? `h-full w-full object-contain ${hasRemoteVideo ? '' : 'hidden'}`
-                    : `aspect-video w-full object-cover ${hasRemoteVideo ? '' : 'hidden'}`
-                }
+                className={`w-full object-cover ${isFullscreen ? 'h-full' : 'aspect-video'} ${hasRemoteVideo ? '' : 'hidden'}`}
               />
               {!hasRemoteVideo && (
-                <div className={`flex items-center justify-center px-3 text-center text-xs text-offwhite/70 ${isFullscreen ? 'h-full min-h-32' : 'aspect-video w-full'}`}>
+                <div className={`flex w-full items-center justify-center px-3 text-center text-xs text-offwhite/70 ${isFullscreen ? 'h-full' : 'aspect-video'}`}>
                   {remoteConnected
                     ? `${peerRole || 'Peer'} camera is off`
                     : `Waiting for ${peerRole || 'peer'} to join...`}
@@ -687,20 +689,16 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
               </span>
             </div>
 
-            <div className={`relative overflow-hidden rounded-lg bg-charcoal/90 ${isFullscreen ? 'min-h-0' : ''}`}>
+            <div className="relative overflow-hidden rounded-lg bg-charcoal/90">
               <video
                 ref={localVideoRef}
                 autoPlay
                 muted
                 playsInline
-                className={
-                  isFullscreen
-                    ? `h-full w-full object-contain ${camEnabled && hasLocalVideo ? '' : 'hidden'}`
-                    : `aspect-video w-full object-cover ${camEnabled && hasLocalVideo ? '' : 'hidden'}`
-                }
+                className={`w-full object-cover ${isFullscreen ? 'h-full' : 'aspect-video'} ${camEnabled && hasLocalVideo ? '' : 'hidden'}`}
               />
               {(!camEnabled || !hasLocalVideo) && (
-                <div className={`flex items-center justify-center px-3 text-center text-xs text-offwhite/70 ${isFullscreen ? 'h-full min-h-32' : 'aspect-video w-full'}`}>
+                <div className={`flex w-full items-center justify-center px-3 text-center text-xs text-offwhite/70 ${isFullscreen ? 'h-full' : 'aspect-video'}`}>
                   {camEnabled ? 'Starting camera preview...' : 'Camera is off'}
                 </div>
               )}
