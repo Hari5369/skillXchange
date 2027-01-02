@@ -107,7 +107,7 @@ export default function Navbar() {
       <div className="site__in">
         <Link to="/" className="wordmark">
           <img
-            src="/img/skillxchange-wordmark.png"
+            src={isDark ? '/img/skillxchange-wordmark-dark.png' : '/img/skillxchange-wordmark.png'}
             alt="skillXchange"
             width="308"
             height="92"
