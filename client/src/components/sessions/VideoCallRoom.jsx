@@ -35,6 +35,10 @@ export default function VideoCallRoom({ sessionId, canJoin, endsAt }) {
   const [micEnabled, setMicEnabled] = useState(true);
   const [camEnabled, setCamEnabled] = useState(true);
   const [screenEnabled, setScreenEnabled] = useState(false);
+  const [hasLocalVideo, setHasLocalVideo] = useState(false);
+  const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
+  const [hasRemoteScreen, setHasRemoteScreen] = useState(false);
+  const [remoteConnected, setRemoteConnected] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasLocalVideo, setHasLocalVideo] = useState(false);
   const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
